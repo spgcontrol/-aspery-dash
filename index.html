@@ -53,6 +53,11 @@ button{font-family:inherit;}
 .topbar-name{font-size:14px;font-weight:600;}
 .topbar-sub{font-size:11px;opacity:.6;margin-top:1px;}
 .topbar-r{display:flex;align-items:center;gap:10px;}
+.seg-bar{display:flex;gap:7px;padding:9px 24px;background:var(--dark2);border-bottom:1px solid rgba(255,255,255,.07);}
+.seg-pill{display:inline-flex;align-items:center;gap:7px;padding:8px 18px;border-radius:10px;font-size:13px;font-weight:700;color:#9fb0c9;cursor:pointer;border:1px solid rgba(255,255,255,.08);transition:all .12s;user-select:none;}
+.seg-pill:hover{color:#fff;}
+.seg-pill.on{background:linear-gradient(135deg,#2E63E6,#34D399);color:#fff;border-color:transparent;}
+@media(max-width:600px){.seg-bar{padding:8px 12px;}.seg-pill{flex:1;justify-content:center;padding:9px 8px;font-size:12.5px;}}
 .btn-date{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:inherit;}
 .btn-date:hover{background:rgba(255,255,255,.18);}
 /* Filtro de fecha: input nativo con apariencia consistente */
@@ -563,6 +568,9 @@ button{font-family:inherit;}
     </div>
   </div>
 
+  <!-- SEGMENTO: Promotoría / Mercaderismo -->
+  <div class="seg-bar" id="seg-bar"></div>
+
   <!-- FILTROS -->
   <!-- Tira plegable de filtros: en teléfono los filtros ocupaban media pantalla -->
   <div class="filt-tira" id="filt-tira" onclick="toggleFiltros()">
@@ -962,6 +970,7 @@ var TABS_CONFIG = [
   {id:"justificaciones", lbl:"Justificaciones", ico:"✍️"},
   {id:"usuarios", lbl:"Usuarios", ico:"🪪"},
   {id:"promos", lbl:"Promos del mes", ico:"🏷️"},
+  {id:"merc_pronto", lbl:"Gestión", ico:"🧃"},
   {id:"marcaciones", lbl:"Marcaciones", ico:"📍"},
   {id:"conclusiones", lbl:"Conclusiones", ico:"📝"},
   {id:"cruce_ffvv", lbl:"Cruce de Avance FFVV", ico:"📊"},
@@ -1143,9 +1152,11 @@ var MODULOS = [
   {id:'herramientas', ico:'🧰', lbl:'Herramientas', tabs:['cruce_ffvv']},
   {id:'aprobaciones', ico:'✋', lbl:'Aprobaciones', tabs:['apro_relevos','apro_marcas']},
   {id:'config',       ico:'⚙️', lbl:'Configuración', tabs:['usuarios','promos'], roles:['jefe']},
-  {id:'control',      ico:'🛡️', lbl:'Control',      tabs:['auditoria','actividad'], roles:['jefe']}
+  {id:'control',      ico:'🛡️', lbl:'Control',      tabs:['auditoria','actividad'], roles:['jefe']},
+  {id:'merc_gestion', ico:'🧃', lbl:'Gestión de Mercaderismo', tabs:['merc_pronto'], seg:'mercaderismo'}
 ];
 var MODULO_ACTUAL = 'ventas';
+var SEGMENTO_ACTUAL = 'promotoria';
 
 // ════════ CONFIG · USUARIOS (nombre + primer apellido) ════════
 var FB_DOCS_D = 'https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_D+'/databases/(default)/documents';
@@ -1304,11 +1315,41 @@ function renderSide(){
   var h = '<div class="side-burger" onclick="toggleSide(event)" title="Abrir/cerrar menú">☰</div>';
   h += '<div class="side-logo"><span class="lg" style="background:linear-gradient(135deg,#2E63E6,#34D399);color:#fff;border-radius:8px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">A</span><span class="tx">Aspery</span></div>';
   MODULOS.forEach(function(m){
+    if((m.seg||'promotoria')!==SEGMENTO_ACTUAL) return;  // solo módulos del segmento activo
     if(m.roles && (!SESION || m.roles.indexOf(SESION.role)<0)) return;  // módulos de jefe solo para el jefe
     h += '<div class="side-item'+(m.id===MODULO_ACTUAL?' on':'')+'" onclick="setModulo(\''+m.id+'\')" title="'+m.lbl+'"><span class="ic">'+m.ico+'</span><span class="lb">'+m.lbl+'</span></div>';
   });
   h += '<div class="side-foot"><span class="lb">Desarrollado por SPG</span></div>';
   el.innerHTML = h;
+  renderSegBar();
+}
+function renderSegBar(){
+  var el=document.getElementById('seg-bar'); if(!el) return;
+  var segs=[['promotoria','👣 Promotoría'],['mercaderismo','🧃 Mercaderismo']];
+  var h='';
+  segs.forEach(function(s){ h+='<div class="seg-pill'+(SEGMENTO_ACTUAL===s[0]?' on':'')+'" onclick="setSegmento(\''+s[0]+'\')">'+s[1]+'</div>'; });
+  el.innerHTML=h;
+  // En Mercaderismo los filtros de fecha no aplican
+  var ft=document.getElementById('filt-tira'), fl=document.getElementById('filters');
+  var showF=(SEGMENTO_ACTUAL==='promotoria');
+  if(ft) ft.style.display=showF?'':'none';
+  if(fl && !showF) fl.style.display='none';
+}
+function setSegmento(seg){
+  if(SEGMENTO_ACTUAL===seg) return;
+  SEGMENTO_ACTUAL=seg;
+  var vis=MODULOS.filter(function(m){ if((m.seg||'promotoria')!==seg) return false; if(m.roles && (!SESION||m.roles.indexOf(SESION.role)<0)) return false; return true; });
+  if(vis.length){ MODULO_ACTUAL=vis[0].id; TAB_ACTUAL=vis[0].tabs[0]; }
+  renderSide(); renderTabs(); renderContent();
+}
+function renderMercPronto(){
+  var cont=document.getElementById('content'); if(!cont) return;
+  cont.innerHTML='<div style="max-width:560px;margin:34px auto;text-align:center;padding:0 16px">'
+    +'<div style="font-size:52px;margin-bottom:10px">🧃</div>'
+    +'<div style="font-size:20px;font-weight:800;color:var(--text);margin-bottom:8px">Gestión de Mercaderismo</div>'
+    +'<div style="font-size:14px;color:var(--t2);line-height:1.6">Este módulo está en construcción. Aquí verás la gestión de los mercaderistas (visitas a mercados, ejecución, elementos, plan Exhibe &amp; Gana y seguimiento en vivo) una vez que definamos el detalle.</div>'
+    +'<div style="margin-top:18px;display:inline-block;font-size:12px;font-weight:700;color:var(--amber);background:var(--amber-l);padding:7px 14px;border-radius:20px">Próximamente</div>'
+    +'</div>';
 }
 function toggleSide(ev){
   if(ev && ev.stopPropagation) ev.stopPropagation();
@@ -3623,6 +3664,7 @@ function renderContent() {
   else if (TAB_ACTUAL === 'justificaciones') renderJustificaciones();
   else if (TAB_ACTUAL === 'usuarios') renderUsuarios();
   else if (TAB_ACTUAL === 'promos') renderPromos();
+  else if (TAB_ACTUAL === 'merc_pronto') renderMercPronto();
   else if (TAB_ACTUAL === 'marcaciones') irMarcaciones();
   else if (TAB_ACTUAL === 'mapageneral') renderMapaGeneral();
   else if (TAB_ACTUAL === 'statusday') renderStatusDay();

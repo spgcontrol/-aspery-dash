@@ -1281,6 +1281,7 @@ function pintarPromos(){
   });
   h+='<button onclick="_addPromo()" style="width:100%;border:1px dashed var(--blue);background:var(--blue-l);color:var(--blue);border-radius:12px;font-weight:700;font-size:13px;padding:12px;cursor:pointer;margin-bottom:16px">＋ Agregar SKU</button>';
   h+='<button onclick="guardarPromos(event)" style="width:100%;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;font-size:14px;padding:13px;cursor:pointer">Guardar promos de '+_mesLabel(_PROMOS_MES)+'</button>';
+  h+='<button onclick="exportarValidaciones(event)" style="width:100%;border:0;border-radius:12px;background:#047857;color:#fff;font-weight:700;font-size:13.5px;padding:12px;cursor:pointer;margin-top:10px">📥 Exportar validaciones a Excel</button>';
   h+='<div style="font-size:11.5px;color:var(--t3);margin-top:10px;text-align:center">Validación: 1ª en la primera semana del mes · revalidación desde el 12.</div>';
   cont.innerHTML=h;
 }
@@ -1308,6 +1309,91 @@ function guardarPromos(ev){
   fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields})})
     .then(function(r){ return r.status===200; }).catch(function(){ return false; })
     .then(function(ok){ if(btn){ btn.disabled=false; btn.textContent=ok?'✓ Guardado':'Reintentar'; setTimeout(function(){ if(ok) pintarPromos(); },1200); } if(!ok) alert('No se pudo guardar. Revisa tu conexión.'); });
+}
+
+
+/* ──── Export Excel de validaciones (Alertas Promociones) ──── */
+function _distSlug(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); }
+function _cargarSheetJS(cb){
+  if(typeof XLSX!=='undefined' && XLSX.utils){ cb(); return; }
+  var sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  sc.onload=cb; sc.onerror=function(){ alert('No se pudo cargar el generador de Excel. Revisa tu conexión.'); };
+  document.head.appendChild(sc);
+}
+function _cargarAlertasMes(mes, cb){
+  var body={structuredQuery:{from:[{collectionId:'alertas_promos'}],where:{fieldFilter:{field:{fieldPath:'mes'},op:'EQUAL',value:{stringValue:mes}}}}};
+  fetch(FB_RUNQUERY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){ return r.status===200?r.json():[]; })
+    .then(function(rows){
+      var map={};
+      (rows||[]).forEach(function(row){
+        var d=row.document; if(!d||!d.fields) return; var f=d.fields;
+        var key=((f.distSlug&&f.distSlug.stringValue)||'')+'__'+((f.canal&&f.canal.stringValue)||'');
+        var est={}; if(f.estadosJson&&f.estadosJson.stringValue){ try{est=JSON.parse(f.estadosJson.stringValue);}catch(e){} }
+        map[key]={estados:est};
+      });
+      cb(map);
+    }).catch(function(){ cb({}); });
+}
+var PR_EST_LBL={activa:'ACTIVA',riesgo:'RIESGO',quiebre:'QUIEBRE',noactiva:'NO ACTIVA'};
+function exportarValidaciones(ev){
+  if(!_PROMOS.length){ alert('Primero carga y guarda las promos del mes.'); return; }
+  var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Generando…'; }
+  _cargarAlertasMes(_PROMOS_MES, function(vals){
+    _cargarSheetJS(function(){
+      try{ _buildValExcel(vals); }catch(e){ alert('Error al generar: '+e.message); }
+      if(btn){ btn.disabled=false; btn.textContent='📥 Exportar validaciones a Excel'; }
+    });
+  });
+}
+function _buildValExcel(vals){
+  var skus=_PROMOS, CAN=[['minorista','Minorista'],['mayorista','Mayorista']];
+  var header=['Distribuidora','Canal'].concat(skus.map(function(s){return s.nombre;})).concat(['Aplicables','Activas','% Activación','% Ejecutable','Semáforo']);
+  var aoa=[['CONTROL DE ACTIVACIÓN DE CARTA COMERCIAL — '+_mesLabel(_PROMOS_MES)],['Generado',new Date().toLocaleString('es-PE')],[],header];
+  var T={apl:0,act:0,rie:0,qui:0,sv:0,filas:0,val:0};
+  DIST_MASTER.forEach(function(dist){
+    CAN.forEach(function(cc){
+      var ck=cc[0], cl=cc[1];
+      var vkey=_distSlug(dist)+'__'+ck;
+      var est=(vals[vkey]&&vals[vkey].estados)||{};
+      var row=[dist,cl]; var apl=0,act=0,qui=0,algun=false;
+      skus.forEach(function(s){
+        var aplicable=((s.canal||'ambos')==='ambos'||s.canal===ck) && (s.tipo!=='exclusiva' || (s.dists||[]).indexOf(dist)>=0);
+        if(!aplicable){ row.push('NO APLICA'); return; }
+        apl++;
+        var e=est[s.nombre];
+        if(e){ algun=true; row.push(PR_EST_LBL[e]||String(e).toUpperCase()); if(e==='activa')act++; if(e==='quiebre')qui++; if(e==='riesgo')T.rie++; }
+        else { row.push('SIN VALIDAR'); T.sv++; }
+      });
+      if(apl===0) return;
+      var pact=Math.round(act/apl*100), pej=Math.round((apl-qui)/apl*100);
+      var sem=pact>=80?'🟢':(pact>=50?'🟡':'🔴');
+      row.push(apl,act,pact+'%',pej+'%',sem);
+      aoa.push(row);
+      T.apl+=apl; T.act+=act; T.qui+=qui; T.filas++; if(algun)T.val++;
+    });
+  });
+  var wb=XLSX.utils.book_new();
+  var ws=XLSX.utils.aoa_to_sheet(aoa);
+  var cols=[{wch:22},{wch:11}]; skus.forEach(function(){cols.push({wch:14});}); cols.push({wch:11},{wch:9},{wch:13},{wch:13},{wch:10});
+  ws['!cols']=cols;
+  XLSX.utils.book_append_sheet(wb, ws, 'BBDD Validación');
+  var pactG=T.apl?Math.round(T.act/T.apl*100):0;
+  var res=[['RESUMEN — '+_mesLabel(_PROMOS_MES)],[],
+    ['Filas (distribuidora x canal)',T.filas],
+    ['Validadas (con al menos 1 estado)',T.val],
+    ['Pendientes',T.filas-T.val],[],
+    ['Celdas aplicables',T.apl],
+    ['Activas',T.act],
+    ['En riesgo',T.rie],
+    ['En quiebre',T.qui],
+    ['Sin validar',T.sv],[],
+    ['% Activación global',pactG+'%'],
+    ['Semáforo global', pactG>=80?'🟢 Verde':(pactG>=50?'🟡 Ámbar':'🔴 Rojo')]];
+  var ws2=XLSX.utils.aoa_to_sheet(res); ws2['!cols']=[{wch:34},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Resumen');
+  XLSX.writeFile(wb, 'Control_Activacion_Carta_Comercial_'+_PROMOS_MES+'.xlsx');
 }
 
 function renderSide(){

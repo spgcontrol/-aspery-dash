@@ -961,6 +961,7 @@ var TABS_CONFIG = [
   {id:"asistencia", lbl:"Días relevados", ico:"✅"},
   {id:"justificaciones", lbl:"Justificaciones", ico:"✍️"},
   {id:"usuarios", lbl:"Usuarios", ico:"🪪"},
+  {id:"promos", lbl:"Promos del mes", ico:"🏷️"},
   {id:"marcaciones", lbl:"Marcaciones", ico:"📍"},
   {id:"conclusiones", lbl:"Conclusiones", ico:"📝"},
   {id:"cruce_ffvv", lbl:"Cruce de Avance FFVV", ico:"📊"},
@@ -1141,7 +1142,7 @@ var MODULOS = [
   {id:'conclusiones', ico:'📝', lbl:'Conclusiones', tabs:['conclusiones']},
   {id:'herramientas', ico:'🧰', lbl:'Herramientas', tabs:['cruce_ffvv']},
   {id:'aprobaciones', ico:'✋', lbl:'Aprobaciones', tabs:['apro_relevos','apro_marcas']},
-  {id:'config',       ico:'⚙️', lbl:'Configuración', tabs:['usuarios'], roles:['jefe']},
+  {id:'config',       ico:'⚙️', lbl:'Configuración', tabs:['usuarios','promos'], roles:['jefe']},
   {id:'control',      ico:'🛡️', lbl:'Control',      tabs:['auditoria','actividad'], roles:['jefe']}
 ];
 var MODULO_ACTUAL = 'ventas';
@@ -1200,6 +1201,102 @@ function guardarUsuario(code, ev){
       if(btn){ btn.disabled=false; btn.textContent = ok?'\u2713 Guardado':'Reintentar'; setTimeout(function(){ if(btn) btn.textContent='Guardar'; },1600); }
       if(ok){ _USUARIOS[code]={nombre:nombre,apellido:apellido}; } else alert('No se pudo guardar. Revisa tu conexi\u00f3n.');
     });
+}
+
+
+/* ════════════ CONFIG · PROMOS DEL MES ════════════ */
+var DIST_MASTER = ['Callayuc','Dijisa','Dimexa','Edusa','Gesa','Jirusa','Konsumass','Lancero','Lavagna','Molisac','Moran','Punto Blanco','Redijisa','Roma','Temmy','Tulipán','TYC','Vega Este','Vega Norte','Vega Sur','Yichang Este','Yichang Horizontal','Yichang Norte y Callao','Yichang Sur'];
+var _PROMOS_MES = '';
+var _PROMOS = [];
+var _promoSeq = 1;
+function _mesActualStr(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
+function _mesLabel(m){ var P=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']; var a=m.split('-'); return P[parseInt(a[1],10)-1]+' '+a[0]; }
+function _mesPrev(m){ var a=m.split('-'); var d=new Date(parseInt(a[0],10), parseInt(a[1],10)-2, 1); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
+function _opcionesMeses(){ var out=[], d=new Date(); for(var i=0;i<8;i++){ out.push(d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)); d.setMonth(d.getMonth()-1);} return out; }
+function _cargarPromosDe(mes, cb){
+  fetch(FB_DOCS_D+'/promos/'+encodeURIComponent(mes)+'?key='+FB_KEY_D)
+    .then(function(r){ return r.status===200 ? r.json() : null; })
+    .then(function(j){ var arr=[]; if(j&&j.fields&&j.fields.skusJson&&j.fields.skusJson.stringValue){ try{ arr=JSON.parse(j.fields.skusJson.stringValue)||[]; }catch(e){ arr=[]; } } cb(arr); })
+    .catch(function(){ cb(null); });
+}
+function renderPromos(){
+  var cont=document.getElementById('content');
+  cont.innerHTML='<div class="loading"><div class="spinner"></div>Cargando promos…</div>';
+  if(!_PROMOS_MES) _PROMOS_MES=_mesActualStr();
+  _cargarPromosDe(_PROMOS_MES, function(arr){
+    _PROMOS = arr || [];
+    _PROMOS.forEach(function(sk){ if(!sk.id) sk.id='p'+(_promoSeq++); if(!sk.dists) sk.dists=[]; });
+    pintarPromos();
+  });
+}
+function cambiarMesPromos(m){ _PROMOS_MES=m; renderPromos(); }
+function pintarPromos(){
+  var cont=document.getElementById('content');
+  var meses=_opcionesMeses();
+  var inp='padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--card);color:var(--text);font-family:inherit';
+  var h='';
+  h+='<div style="font-size:17px;font-weight:700;margin-bottom:4px">🏷️ Promos del mes</div>';
+  h+='<div style="font-size:12.5px;color:var(--t2);margin-bottom:14px">Define los SKUs de la Carta Comercial del mes. Las <b>base</b> aplican a todas las distribuidoras; las <b>exclusivas</b> solo a las que marques. Esto alimenta <b>Alertas Promociones</b> en el app.</div>';
+  h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">';
+  h+= '<select onchange="cambiarMesPromos(this.value)" style="'+inp+';font-weight:600">';
+  meses.forEach(function(m){ h+='<option value="'+m+'"'+(m===_PROMOS_MES?' selected':'')+'>'+_mesLabel(m)+'</option>'; });
+  h+= '</select>';
+  h+= '<button onclick="copiarPromosMesAnterior()" style="border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font-weight:600;font-size:12.5px;padding:8px 12px;cursor:pointer">📋 Copiar mes anterior</button>';
+  h+= '<div style="flex:1"></div>';
+  var nB=_PROMOS.filter(function(sk){return sk.tipo!=='exclusiva';}).length, nE=_PROMOS.filter(function(sk){return sk.tipo==='exclusiva';}).length;
+  h+= '<span style="font-size:12px;color:var(--t2)">'+_PROMOS.length+' SKU · '+nB+' base · '+nE+' excl.</span>';
+  h+='</div>';
+  if(!_PROMOS.length){ h+='<div style="padding:26px;text-align:center;color:var(--t3);border:1px dashed var(--border);border-radius:12px;margin-bottom:14px">Aún no hay SKUs para '+_mesLabel(_PROMOS_MES)+'. Agrega el primero ↓</div>'; }
+  _PROMOS.forEach(function(sk,i){
+    h+='<div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 12px;margin-bottom:9px">';
+    h+= '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">';
+    h+=  '<input value="'+_escU(sk.nombre)+'" oninput="_setPromo('+i+',\'nombre\',this.value)" placeholder="SKU (ej. Neko 75gr)" style="'+inp+';flex:2;min-width:150px">';
+    h+=  '<select onchange="_setPromoTipo('+i+',this.value)" style="'+inp+'"><option value="base"'+(sk.tipo!=='exclusiva'?' selected':'')+'>Base (todas)</option><option value="exclusiva"'+(sk.tipo==='exclusiva'?' selected':'')+'>Exclusiva</option></select>';
+    h+=  '<select onchange="_setPromo('+i+',\'canal\',this.value)" style="'+inp+'"><option value="ambos"'+((!sk.canal||sk.canal==='ambos')?' selected':'')+'>Ambos canales</option><option value="minorista"'+(sk.canal==='minorista'?' selected':'')+'>Minorista</option><option value="mayorista"'+(sk.canal==='mayorista'?' selected':'')+'>Mayorista</option></select>';
+    h+=  '<button onclick="_delPromo('+i+')" title="Eliminar" style="border:0;background:var(--red-l);color:var(--red);border-radius:8px;font-weight:700;font-size:14px;padding:8px 11px;cursor:pointer">✕</button>';
+    h+= '</div>';
+    if(sk.tipo==='exclusiva'){
+      h+= '<div style="margin-top:9px;border-top:1px dashed var(--border);padding-top:9px">';
+      h+=  '<div style="font-size:11px;color:var(--t2);font-weight:600;margin-bottom:7px;text-transform:uppercase;letter-spacing:.4px">Distribuidoras ('+(sk.dists?sk.dists.length:0)+')</div>';
+      h+=  '<div style="display:flex;flex-wrap:wrap;gap:6px">';
+      DIST_MASTER.forEach(function(d,di){
+        var on=sk.dists && sk.dists.indexOf(d)>=0;
+        h+= '<button onclick="_togDist('+i+','+di+')" style="border:1px solid '+(on?'var(--blue)':'var(--border)')+';background:'+(on?'var(--blue)':'var(--card)')+';color:'+(on?'#fff':'var(--t2)')+';border-radius:20px;font-size:12px;padding:6px 11px;cursor:pointer;font-family:inherit">'+d+'</button>';
+      });
+      h+=  '</div>';
+      h+= '</div>';
+    }
+    h+='</div>';
+  });
+  h+='<button onclick="_addPromo()" style="width:100%;border:1px dashed var(--blue);background:var(--blue-l);color:var(--blue);border-radius:12px;font-weight:700;font-size:13px;padding:12px;cursor:pointer;margin-bottom:16px">＋ Agregar SKU</button>';
+  h+='<button onclick="guardarPromos(event)" style="width:100%;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;font-size:14px;padding:13px;cursor:pointer">Guardar promos de '+_mesLabel(_PROMOS_MES)+'</button>';
+  h+='<div style="font-size:11.5px;color:var(--t3);margin-top:10px;text-align:center">Validación: 1ª en la primera semana del mes · revalidación desde el 12.</div>';
+  cont.innerHTML=h;
+}
+function _setPromo(i,k,v){ if(_PROMOS[i]) _PROMOS[i][k]=v; }
+function _setPromoTipo(i,v){ if(!_PROMOS[i])return; _PROMOS[i].tipo=v; if(v!=='exclusiva') _PROMOS[i].dists=[]; pintarPromos(); }
+function _togDist(i,di){ var d=DIST_MASTER[di]; if(!_PROMOS[i]||!d)return; if(!_PROMOS[i].dists)_PROMOS[i].dists=[]; var k=_PROMOS[i].dists.indexOf(d); if(k>=0)_PROMOS[i].dists.splice(k,1); else _PROMOS[i].dists.push(d); pintarPromos(); }
+function _addPromo(){ _PROMOS.push({id:'p'+(_promoSeq++),nombre:'',tipo:'base',canal:'ambos',dists:[]}); pintarPromos(); }
+function _delPromo(i){ _PROMOS.splice(i,1); pintarPromos(); }
+function copiarPromosMesAnterior(){
+  var prev=_mesPrev(_PROMOS_MES);
+  _cargarPromosDe(prev, function(arr){
+    if(!arr || !arr.length){ alert('No hay promos guardadas en '+_mesLabel(prev)+'.'); return; }
+    if(_PROMOS.length && !confirm('Esto reemplazará los '+_PROMOS.length+' SKU actuales con los '+arr.length+' de '+_mesLabel(prev)+'. ¿Continuar?')) return;
+    _PROMOS = arr.map(function(sk){ return {id:'p'+(_promoSeq++),nombre:sk.nombre,tipo:sk.tipo||'base',canal:sk.canal||'ambos',dists:(sk.dists||[]).slice()}; });
+    pintarPromos();
+  });
+}
+function guardarPromos(ev){
+  var vac=_PROMOS.filter(function(sk){ return !String(sk.nombre||'').trim(); }).length;
+  if(vac){ alert('Hay '+vac+' SKU sin nombre. Complétalos o elimínalos antes de guardar.'); return; }
+  var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
+  var clean=_PROMOS.map(function(sk){ return {nombre:String(sk.nombre).trim(), tipo:(sk.tipo==='exclusiva'?'exclusiva':'base'), canal:(sk.canal||'ambos'), dists:(sk.tipo==='exclusiva'?(sk.dists||[]):[])}; });
+  var url=FB_DOCS_D+'/promos/'+encodeURIComponent(_PROMOS_MES)+'?key='+FB_KEY_D;
+  var fields={ mes:{stringValue:_PROMOS_MES}, skusJson:{stringValue:JSON.stringify(clean)}, savedBy:{stringValue:(SESION&&(SESION.nombre||SESION.user))||''}, savedAt:{timestampValue:new Date().toISOString()} };
+  fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields})})
+    .then(function(r){ return r.status===200; }).catch(function(){ return false; })
+    .then(function(ok){ if(btn){ btn.disabled=false; btn.textContent=ok?'✓ Guardado':'Reintentar'; setTimeout(function(){ if(ok) pintarPromos(); },1200); } if(!ok) alert('No se pudo guardar. Revisa tu conexión.'); });
 }
 
 function renderSide(){
@@ -3525,6 +3622,7 @@ function renderContent() {
   else if (TAB_ACTUAL === 'asistencia') irAsistencia();
   else if (TAB_ACTUAL === 'justificaciones') renderJustificaciones();
   else if (TAB_ACTUAL === 'usuarios') renderUsuarios();
+  else if (TAB_ACTUAL === 'promos') renderPromos();
   else if (TAB_ACTUAL === 'marcaciones') irMarcaciones();
   else if (TAB_ACTUAL === 'mapageneral') renderMapaGeneral();
   else if (TAB_ACTUAL === 'statusday') renderStatusDay();

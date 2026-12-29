@@ -960,6 +960,7 @@ var TABS_CONFIG = [
   {id:"geo", lbl:"Geográfico", ico:"📍"},
   {id:"asistencia", lbl:"Días relevados", ico:"✅"},
   {id:"justificaciones", lbl:"Justificaciones", ico:"✍️"},
+  {id:"usuarios", lbl:"Usuarios", ico:"🪪"},
   {id:"marcaciones", lbl:"Marcaciones", ico:"📍"},
   {id:"conclusiones", lbl:"Conclusiones", ico:"📝"},
   {id:"cruce_ffvv", lbl:"Cruce de Avance FFVV", ico:"📊"},
@@ -1140,14 +1141,71 @@ var MODULOS = [
   {id:'conclusiones', ico:'📝', lbl:'Conclusiones', tabs:['conclusiones']},
   {id:'herramientas', ico:'🧰', lbl:'Herramientas', tabs:['cruce_ffvv']},
   {id:'aprobaciones', ico:'✋', lbl:'Aprobaciones', tabs:['apro_relevos','apro_marcas']},
+  {id:'config',       ico:'⚙️', lbl:'Configuración', tabs:['usuarios'], roles:['jefe']},
   {id:'control',      ico:'🛡️', lbl:'Control',      tabs:['auditoria','actividad'], roles:['jefe']}
 ];
 var MODULO_ACTUAL = 'ventas';
 
+// ════════ CONFIG · USUARIOS (nombre + primer apellido) ════════
+var FB_DOCS_D = 'https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_D+'/databases/(default)/documents';
+var _USUARIOS = {};
+function _escU(s){ return String(s==null?'':s).replace(/"/g,'&quot;'); }
+function renderUsuarios(){
+  var cont = document.getElementById('content');
+  cont.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando usuarios\u2026</div>';
+  fetch(FB_DOCS_D+'/usuarios?pageSize=300&key='+FB_KEY_D)
+    .then(function(r){ return r.status===200 ? r.json() : {}; })
+    .then(function(j){
+      _USUARIOS = {};
+      (j.documents||[]).forEach(function(d){ var id=d.name.split('/').pop(); _USUARIOS[id]={nombre:_fvD(d,'nombre'),apellido:_fvD(d,'apellido'),by:_fvD(d,'savedBy')}; });
+      pintarUsuarios();
+    })
+    .catch(function(){ _USUARIOS={}; pintarUsuarios(); });
+}
+function pintarUsuarios(){
+  var cont = document.getElementById('content');
+  var inp = 'padding:9px 11px;border:1px solid var(--border);border-radius:9px;font-size:13px;background:var(--card);color:var(--text);font-family:inherit';
+  var h = '';
+  h += '<div style="font-size:17px;font-weight:700;margin-bottom:4px">\ud83e\udde9 Usuarios \u2014 nombres</div>';
+  h += '<div style="font-size:12.5px;color:var(--t2);margin-bottom:16px">Registra el <b>nombre y primer apellido</b> de cada promotora. Aparecer\u00e1 en su app al ingresar.</div>';
+  Object.keys(SUP_MAP).forEach(function(sup){
+    if(sup==='USUARIOPRUEBA') return;
+    var proms = SUP_MAP[sup] || [];
+    var supNom = (USERS[sup] && USERS[sup].nombre) ? USERS[sup].nombre : sup;
+    h += '<div style="margin:16px 0 8px;font-weight:800;font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.5px">'+sup+' \u00b7 '+supNom+'</div>';
+    proms.forEach(function(code){
+      var u = _USUARIOS[code] || {};
+      h += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 12px;margin-bottom:9px">';
+      h +=  '<div style="font-family:\'IBM Plex Mono\',ui-monospace,monospace;font-weight:600;font-size:12px;min-width:92px;color:var(--text)">'+code+'</div>';
+      h +=  '<input id="un_'+code+'" placeholder="Nombre" value="'+_escU(u.nombre)+'" style="'+inp+';flex:1;min-width:120px">';
+      h +=  '<input id="ua_'+code+'" placeholder="Primer apellido" value="'+_escU(u.apellido)+'" style="'+inp+';flex:1;min-width:120px">';
+      h +=  '<button onclick="guardarUsuario(\''+code+'\',event)" style="border:0;border-radius:9px;background:var(--blue);color:#fff;font-weight:700;font-size:13px;padding:9px 16px;cursor:pointer">Guardar</button>';
+      h += '</div>';
+    });
+  });
+  cont.innerHTML = h;
+}
+function guardarUsuario(code, ev){
+  var ni=document.getElementById('un_'+code), ai=document.getElementById('ua_'+code);
+  var nombre=ni?ni.value.trim():'', apellido=ai?ai.value.trim():'';
+  if(!nombre){ alert('Escribe al menos el nombre de '+code+'.'); return; }
+  var btn = ev && ev.target;
+  if(btn){ btn.disabled=true; btn.textContent='\u2026'; }
+  var url = FB_DOCS_D+'/usuarios/'+encodeURIComponent(code)+'?key='+FB_KEY_D;
+  var fields = { codigo:{stringValue:code}, nombre:{stringValue:nombre}, apellido:{stringValue:apellido},
+    savedBy:{stringValue:(SESION&&(SESION.nombre||SESION.user))||''}, savedAt:{timestampValue:new Date().toISOString()} };
+  fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields})})
+    .then(function(r){ return r.status===200; }).catch(function(){ return false; })
+    .then(function(ok){
+      if(btn){ btn.disabled=false; btn.textContent = ok?'\u2713 Guardado':'Reintentar'; setTimeout(function(){ if(btn) btn.textContent='Guardar'; },1600); }
+      if(ok){ _USUARIOS[code]={nombre:nombre,apellido:apellido}; } else alert('No se pudo guardar. Revisa tu conexi\u00f3n.');
+    });
+}
+
 function renderSide(){
   var el = document.getElementById('side'); if(!el) return;
   var h = '<div class="side-burger" onclick="toggleSide(event)" title="Abrir/cerrar menú">☰</div>';
-  h += '<div class="side-logo"><span class="lg">🛡️</span><span class="tx">Seguimiento y Control</span></div>';
+  h += '<div class="side-logo"><span class="lg" style="background:linear-gradient(135deg,#2E63E6,#34D399);color:#fff;border-radius:8px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">A</span><span class="tx">Aspery</span></div>';
   MODULOS.forEach(function(m){
     if(m.roles && (!SESION || m.roles.indexOf(SESION.role)<0)) return;  // módulos de jefe solo para el jefe
     h += '<div class="side-item'+(m.id===MODULO_ACTUAL?' on':'')+'" onclick="setModulo(\''+m.id+'\')" title="'+m.lbl+'"><span class="ic">'+m.ico+'</span><span class="lb">'+m.lbl+'</span></div>';
@@ -3466,6 +3524,7 @@ function renderContent() {
   else if (TAB_ACTUAL === 'geo') renderGeo();
   else if (TAB_ACTUAL === 'asistencia') irAsistencia();
   else if (TAB_ACTUAL === 'justificaciones') renderJustificaciones();
+  else if (TAB_ACTUAL === 'usuarios') renderUsuarios();
   else if (TAB_ACTUAL === 'marcaciones') irMarcaciones();
   else if (TAB_ACTUAL === 'mapageneral') renderMapaGeneral();
   else if (TAB_ACTUAL === 'statusday') renderStatusDay();

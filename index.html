@@ -6,30 +6,30 @@
 <title>Seguimiento y Control Aspery</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased;}
 :root{
-  --blue:#0EA5F9;--blue-d:#0284C7;--blue-l:#E6F5FE;--blue-ll:#CDEBFB;
-  --dark:#051D3A;--dark2:#0A2E52;
-  --bg:#F8FAFC;--card:#FFFFFF;
-  --text:#1E293B;--t2:#64748B;--t3:#94A3B8;
-  --border:#E2E8F0;
-  --green:#059669;--green-l:#D1FAE5;
-  --amber:#D97706;--amber-l:#FEF3C7;
+  --blue:#2E63E6;--blue-d:#1D47B8;--blue-l:#EAF0FE;--blue-ll:#DCE6FC;
+  --dark:#0B1220;--dark2:#131C2E;
+  --bg:#F6F8FB;--card:#FFFFFF;
+  --text:#0B1220;--t2:#5A6474;--t3:#8B93A3;
+  --border:#E6EAF0;
+  --green:#16A34A;--green-l:#E7F6EC;
+  --amber:#E0820B;--amber-l:#FBF0DD;
   --red:#DC2626;--red-l:#FEE2E2;
   --purple:#7C3AED;--purple-l:#EDE9FE;
   --shadow:0 1px 3px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.04);
 }
-body{font-family:'Inter',-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+body{font-family:'IBM Plex Sans',-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
 .num{font-variant-numeric:tabular-nums;}
 button{font-family:inherit;}
 
 /* ════════ LOGIN ════════ */
-.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#0F172A 0%,#1E293B 50%,#0EA5F9 100%);}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#0F172A 0%,#1E293B 50%,#2E63E6 100%);}
 .login-card{background:#fff;border-radius:20px;padding:36px 32px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.3);}
 .login-logo{width:64px;height:64px;background:var(--dark);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:#fff;font-size:30px;}
 .login-title{text-align:center;font-size:20px;font-weight:600;margin-bottom:4px;}
@@ -83,13 +83,13 @@ button{font-family:inherit;}
 .tabs{background:var(--card);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:2px;overflow-x:auto;position:sticky;top:114px;z-index:1080;}
 /* ── Menú lateral colapsable (tipo Involves) ── */
 .dash{margin-left:64px}
-.side{position:fixed;left:0;top:0;bottom:0;width:64px;background:linear-gradient(180deg,#0EA5F9 0%,#083D5C 45%,#0F172A 100%);z-index:2000;overflow:hidden;transition:width .18s ease;box-shadow:2px 0 16px rgba(2,6,23,.22);display:flex;flex-direction:column;padding-top:8px}
+.side{position:fixed;left:0;top:0;bottom:0;width:64px;background:linear-gradient(180deg,#2E63E6 0%,#083D5C 45%,#0F172A 100%);z-index:2000;overflow:hidden;transition:width .18s ease;box-shadow:2px 0 16px rgba(2,6,23,.22);display:flex;flex-direction:column;padding-top:8px}
 .side:hover{width:240px}
 .side.open{width:240px}
 .side.open .side-logo .tx,.side.open .side-item .lb,.side.open .side-foot .lb{opacity:1}
-.btn-cargar{padding:9px 16px;background:#051D3A;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn-cargar{padding:9px 16px;background:#0B1220;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .btn-cargar:hover{background:#0A2A4E}
-.btn-cargar.pend{background:#0EA5F9;box-shadow:0 0 0 3px rgba(14,165,249,.25);animation:cargaPulse 1.3s ease-in-out infinite}
+.btn-cargar.pend{background:#2E63E6;box-shadow:0 0 0 3px rgba(14,165,249,.25);animation:cargaPulse 1.3s ease-in-out infinite}
 @keyframes cargaPulse{0%,100%{box-shadow:0 0 0 3px rgba(14,165,249,.25)}50%{box-shadow:0 0 0 6px rgba(14,165,249,.1)}}
 .side-burger{color:#fff;font-size:20px;padding:6px 21px 10px;cursor:pointer;opacity:.9;flex-shrink:0}
 .side-burger:hover{opacity:1}
@@ -115,7 +115,8 @@ button{font-family:inherit;}
 .content{padding:20px 24px;max-width:1400px;margin:0 auto;}
 
 /* HERO */
-.hero{background:linear-gradient(135deg,var(--blue-d),var(--blue));color:#fff;border-radius:16px;padding:22px 24px;margin-bottom:20px;position:relative;overflow:hidden;}
+.hero{background:linear-gradient(135deg,#0B1220,#17386A);color:#fff;border-radius:16px;padding:22px 24px;margin-bottom:20px;position:relative;overflow:hidden;}
+.hero::before{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,#2E63E6,#34D399);}
 .hero::before{content:'';position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.08);}
 .hero::after{content:'';position:absolute;right:80px;bottom:-80px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.05);}
 .hero-lbl{font-size:11px;font-weight:600;opacity:.85;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:4px;}
@@ -131,7 +132,7 @@ button{font-family:inherit;}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px;}
 .kpi{background:var(--card);border-radius:12px;border:.5px solid var(--border);padding:14px 16px;}
 .kpi-lbl{font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;font-weight:500;margin-bottom:6px;}
-.kpi-val{font-size:24px;font-weight:700;letter-spacing:-.3px;font-variant-numeric:tabular-nums;}
+.kpi-val{font-size:24px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums;font-family:'IBM Plex Mono',ui-monospace,monospace;}
 
 /* SECTIONS */
 .sec{background:var(--card);border-radius:14px;border:.5px solid var(--border);padding:18px 20px;margin-bottom:16px;}
@@ -251,7 +252,7 @@ button{font-family:inherit;}
 .mk-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--t2)}
 .mk-row b{color:var(--text);font-weight:700}
 .mk-btn{display:block;width:100%;margin-top:11px;border:none;border-radius:9px;padding:9px;background:var(--blue);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}
-.mk-btn:hover{background:#0284C7}
+.mk-btn:hover{background:#1D47B8}
 .mk-anul{border:1.5px solid #FCA5A5;border-radius:8px;padding:6px 12px;background:#FEF2F2;color:#B91C1C;font-weight:800;font-size:12.5px;line-height:1.1;cursor:pointer;font-family:inherit;margin-left:10px;white-space:nowrap;vertical-align:middle;transition:.12s}
 .mk-anul:hover{background:#DC2626;border-color:#DC2626;color:#fff}
 .mk-anul:active{transform:scale(.96)}
@@ -381,11 +382,11 @@ button{font-family:inherit;}
 .act-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 15px;position:relative;overflow:hidden}
 .act-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
 .act-card.e-hoy::before{background:#16A34A}
-.act-card.e-sem::before{background:#0EA5F9}
+.act-card.e-sem::before{background:#2E63E6}
 .act-card.e-via::before{background:#D97706}
 .act-card.e-nun::before{background:#CBD5E1}
 .act-h{display:flex;align-items:center;gap:11px;padding-left:7px}
-.act-av{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;flex-shrink:0;background:#0EA5F9}
+.act-av{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;flex-shrink:0;background:#2E63E6}
 .act-card.e-nun .act-av{background:#94A3B8}
 .act-u{font-size:14px;font-weight:800;color:var(--text);line-height:1.2}
 .act-n{font-size:11.5px;color:var(--t2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
@@ -426,7 +427,7 @@ button{font-family:inherit;}
   }
   .side-item .ic{font-size:21px;width:auto}
   .side-item .lb{opacity:1!important;font-size:10.5px;font-weight:700;line-height:1.1;text-align:center}
-  .side-item.on{border-top-color:#38BDF8;background:rgba(56,189,248,.16)}
+  .side-item.on{border-top-color:#37B4FF;background:rgba(56,189,248,.16)}
   .dash{margin-left:0!important;padding-bottom:78px}
 
   /* ── Nada pegado salvo la cabecera: así no se solapan ── */
@@ -517,9 +518,9 @@ button{font-family:inherit;}
 <!-- LOGIN -->
 <div id="screen-login" class="login-wrap">
   <div class="login-card">
-    <div class="login-logo">📊</div>
-    <p class="login-title">Seguimiento y Control Aspery</p>
-    <p class="login-sub">Registro de ventas en tiempo real</p>
+    <div class="login-logo" style="font-size:0;line-height:0"><svg width="68" height="68" viewBox="0 0 120 120"><defs><linearGradient id="aspLogin" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2E63E6"/><stop offset="1" stop-color="#34D399"/></linearGradient></defs><rect x="12" y="12" width="96" height="96" rx="28" fill="#0B1220" stroke="url(#aspLogin)" stroke-width="7"/><text x="60" y="85" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-weight="700" font-size="72" fill="#fff">A</text></svg></div>
+    <p class="login-title">Aspery</p>
+    <p class="login-sub">Registro en Tiempo Real</p>
     <div class="login-err" id="login-err"></div>
     <div class="fld">
       <label>Usuario</label>
@@ -530,7 +531,7 @@ button{font-family:inherit;}
       <input type="password" id="lg-pass" placeholder="••••••••" autocomplete="current-password"/>
     </div>
     <button class="btn-login" onclick="doLogin()">Ingresar al Dashboard →</button>
-    <p class="login-foot">Desarrollado por <b>SPG</b></p>
+    <p class="login-foot"><b>SPGCONTROL · V2.1</b></p>
     <div class="login-help">
       <strong>Usuarios de prueba:</strong><br>
       JEFECANAL / JEFE123$ &nbsp;·&nbsp; SUPLIMA / SUPER123$
@@ -545,6 +546,7 @@ button{font-family:inherit;}
 
   <div class="topbar">
     <div class="topbar-l">
+      <div style="display:flex;align-items:center;gap:9px;padding-right:12px;margin-right:2px;border-right:1px solid rgba(255,255,255,.12)"><svg width="30" height="30" viewBox="0 0 120 120"><defs><linearGradient id="aspLogo" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2E63E6"/><stop offset="1" stop-color="#34D399"/></linearGradient></defs><rect x="12" y="12" width="96" height="96" rx="28" fill="#131C2E" stroke="url(#aspLogo)" stroke-width="9"/><text x="60" y="86" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-weight="700" font-size="72" fill="#fff">A</text></svg><span style="font-weight:600;font-size:18px;letter-spacing:-.02em">Aspery</span></div>
       <div class="topbar-av" id="tb-av">--</div>
       <div>
         <div class="topbar-name" id="tb-name">--</div>
@@ -553,7 +555,7 @@ button{font-family:inherit;}
     </div>
     <div class="topbar-r">
       <span id="auto-chip" class="auto-chip"><span class="auto-dot"></span> Actualizado hace 0s</span>
-      <a class="btn-icon btn-txt" id="btn-envivo" href="en-vivo.html" title="Seguimiento en vivo: ubicación y recorrido de las promotoras" style="width:auto;padding:0 12px;font-size:12px;font-weight:700;text-decoration:none;background:#0EA5F9;color:#fff;display:inline-flex;align-items:center;gap:6px">🛰️<span class="t-largo"> En vivo</span><span class="t-corto">Vivo</span></a>
+      <a class="btn-icon btn-txt" id="btn-envivo" href="en-vivo.html" title="Seguimiento en vivo: ubicación y recorrido de las promotoras" style="width:auto;padding:0 12px;font-size:12px;font-weight:700;text-decoration:none;background:#2E63E6;color:#fff;display:inline-flex;align-items:center;gap:6px">🛰️<span class="t-largo"> En vivo</span><span class="t-corto">Vivo</span></a>
       <button class="btn-icon btn-txt" id="btn-fuente" onclick="toggleFuente()" title="Fuente de datos: Sheets o Firebase" style="width:auto;padding:0 10px;font-size:12px;font-weight:600;background:#16A34A;color:#fff">Datos: Firebase ⚡</button>
       <button class="btn-icon" onclick="recargar()" title="Recargar ahora">↻</button>
       <button class="btn-icon solo-pc" onclick="abrirConfigURL()" title="Configurar conexión GAS">⚙</button>
@@ -2512,7 +2514,7 @@ function pintarJustificaciones(mes){
     html +=  '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">';
     html +=   '<select id="'+idm+'" style="flex:1;min-width:160px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--card);color:var(--text)">'+selOpts+'</select>';
     html +=   '<input id="'+idn+'" type="text" placeholder="Nota (opcional)" value="'+((r.just&&r.just.nota)?String(r.just.nota).replace(/"/g,'&quot;'):'')+'" style="flex:1;min-width:160px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--card);color:var(--text)">';
-    html +=   '<button onclick="guardarJust(\''+r.prom+'\',\''+r.fecha+'\')" style="border:0;border-radius:8px;background:#0EA5F9;color:#fff;font-weight:700;font-size:13px;padding:9px 16px;cursor:pointer">'+(yaMot?'Actualizar':'Guardar')+'</button>';
+    html +=   '<button onclick="guardarJust(\''+r.prom+'\',\''+r.fecha+'\')" style="border:0;border-radius:8px;background:#2E63E6;color:#fff;font-weight:700;font-size:13px;padding:9px 16px;cursor:pointer">'+(yaMot?'Actualizar':'Guardar')+'</button>';
     html +=  '</div>';
     html += '</div>';
   });
@@ -2755,7 +2757,7 @@ function renderMarcaciones(){
 
   // Tarjetas: primero los que marcaron (verde), luego sin marcar
   var orden = marcaron.concat(sinMarcar);
-  var colores=['#0EA5F9','#059669','#D97706','#7C3AED','#0D9488','#DB2777','#0891B2'];
+  var colores=['#2E63E6','#059669','#D97706','#7C3AED','#0D9488','#DB2777','#0891B2'];
   function inic(u){ return u.replace(/[^A-Z0-9]/gi,'').slice(-2).toUpperCase(); }
   function colUsr(u){ var s=0; for(var i=0;i<u.length;i++) s+=u.charCodeAt(i); return colores[s%colores.length]; }
   html+='<div class="sec"><div class="sec-hdr"><div class="sec-ttl"><div class="sec-ttl-ico">🟢</div>Estado de marcación del equipo</div></div>';
@@ -2916,7 +2918,7 @@ function pintarMapaGeneral(){
   }
   var pts=[];
   activos.forEach(function(a){
-    var col = a.cerrado ? '#64748B' : '#0EA5F9';
+    var col = a.cerrado ? '#64748B' : '#2E63E6';
     var ico=L.divIcon({className:'mg-pin', html:'<div style="background:'+col+';color:#fff;padding:3px 8px;border-radius:14px;border:2px solid #fff;font-size:11px;font-weight:800;box-shadow:0 2px 5px rgba(0,0,0,.35);white-space:nowrap">'+a.u+'</div>', iconSize:[10,10], iconAnchor:[5,5]});
     var mk=L.marker([a.lat,a.lng],{icon:ico}).addTo(MG_MAP);
     mk.bindPopup('<b>'+a.u+'</b><br>'+(a.cerrado?'Jornada cerrada':'En ruta')+'<br>Últ.: '+a.hora+'<br><a href="#" onclick="irStatusDayDe(\''+a.u+'\');return false;">Ver recorrido →</a>');
@@ -3052,13 +3054,13 @@ function sdMapa(ini,fin){
 
   // Línea del recorrido que pasa por TODOS los puntos en orden (no recta inicio→fin)
   if(linePts.length>1){
-    L.polyline(linePts,{color:'#0EA5F9',weight:4,opacity:.8}).addTo(SD_MAP);
+    L.polyline(linePts,{color:'#2E63E6',weight:4,opacity:.8}).addTo(SD_MAP);
     // Flechas de dirección en cada tramo (hacia dónde se movió)
     for(var t=0;t<linePts.length-1;t++){
       var a=linePts[t], b=linePts[t+1];
       var mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
       var ang=Math.atan2(b[0]-a[0], b[1]-a[1])*180/Math.PI;
-      var flecha=L.divIcon({className:'sd-arrow', html:'<div style="transform:rotate('+(-ang)+'deg);color:#0284C7;font-size:15px;font-weight:900;line-height:1">➤</div>', iconSize:[16,16], iconAnchor:[8,8]});
+      var flecha=L.divIcon({className:'sd-arrow', html:'<div style="transform:rotate('+(-ang)+'deg);color:#1D47B8;font-size:15px;font-weight:900;line-height:1">➤</div>', iconSize:[16,16], iconAnchor:[8,8]});
       L.marker(mid,{icon:flecha, interactive:false}).addTo(SD_MAP);
     }
   }
@@ -3068,7 +3070,7 @@ function sdMapa(ini,fin){
   ruta.forEach(function(r){
     var esIni=r.tipo==='inicio', esFin=r.tipo==='fin';
     var etq = esIni?'I':(esFin?'F':(++num));
-    var bg = esIni?'#059669':(esFin?'#DC2626':'#0EA5F9');
+    var bg = esIni?'#059669':(esFin?'#DC2626':'#2E63E6');
     var ico=L.divIcon({className:'sd-numico', html:'<div style="background:'+bg+';color:#fff;min-width:24px;height:24px;padding:0 3px;border-radius:12px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;box-shadow:0 2px 4px rgba(0,0,0,.35)">'+etq+'</div>', iconSize:[24,24], iconAnchor:[12,12]});
     var pop=(esIni?'🟢 INICIO de ruta':(esFin?'🏁 FIN de ruta':'📍 Punto '+etq))+' · '+r.hora+(r.bat?'<br>🔋 '+r.bat:'')+(r.acc?'<br>Precisión ±'+r.acc+' m':'');
     L.marker(r.pt,{icon:ico}).addTo(SD_MAP).bindPopup(pop);
@@ -3637,8 +3639,8 @@ function renderTendencia(data){
   // ── Día seleccionado con un clic: queda marcado para no perderse de vista
   dd.forEach(function(d,i){
     if(FILTROS.dia && d.fecha===FILTROS.dia){
-      s+='<rect x="'+(ML+paso*i)+'" y="'+PT+'" width="'+paso+'" height="'+(HL+GAP+HB)+'" fill="#0EA5F9" opacity=".10"/>';
-      s+='<rect x="'+(ML+paso*i+.5)+'" y="'+PT+'" width="'+(paso-1)+'" height="'+(HL+GAP+HB)+'" fill="none" stroke="#0284C7" stroke-width="1.5" stroke-dasharray="4 3"/>';
+      s+='<rect x="'+(ML+paso*i)+'" y="'+PT+'" width="'+paso+'" height="'+(HL+GAP+HB)+'" fill="#2E63E6" opacity=".10"/>';
+      s+='<rect x="'+(ML+paso*i+.5)+'" y="'+PT+'" width="'+(paso-1)+'" height="'+(HL+GAP+HB)+'" fill="none" stroke="#1D47B8" stroke-width="1.5" stroke-dasharray="4 3"/>';
     }
   });
 
@@ -3652,14 +3654,14 @@ function renderTendencia(data){
 
   // ── Área + línea de ventas
   var pts=dd.map(function(d,i){ return cx(i)+','+esc(d.tot,topTot,HL,yL0); });
-  s+='<path d="M'+cx(0)+','+yL0+' L'+pts.join(' L')+' L'+cx(n-1)+','+yL0+' Z" fill="#0284C7" opacity=".07"/>';
-  s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#0284C7" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  s+='<path d="M'+cx(0)+','+yL0+' L'+pts.join(' L')+' L'+cx(n-1)+','+yL0+' Z" fill="#1D47B8" opacity=".07"/>';
+  s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#1D47B8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
 
   // Punto máximo con etiqueta directa (una sola, no en todos los puntos)
   var iMax=0; dd.forEach(function(d,i){ if(d.tot>dd[iMax].tot) iMax=i; });
   dd.forEach(function(d,i){
     var yv=esc(d.tot,topTot,HL,yL0);
-    s+='<circle cx="'+cx(i)+'" cy="'+yv+'" r="'+(i===iMax?4.5:3)+'" fill="#0284C7" stroke="#fff" stroke-width="2"/>';
+    s+='<circle cx="'+cx(i)+'" cy="'+yv+'" r="'+(i===iMax?4.5:3)+'" fill="#1D47B8" stroke="#fff" stroke-width="2"/>';
   });
   if(dd[iMax].tot>0){
     var xm=cx(iMax), ym=esc(dd[iMax].tot,topTot,HL,yL0);
@@ -3686,7 +3688,7 @@ function renderTendencia(data){
     var hN=yB0-esc(d.neto,topVis,HB,yB0);
     var hC=yB0-esc(d.cv  ,topVis,HB,yB0);
     if(hT>0) s+='<rect x="'+x0+'" y="'+(yB0-hT)+'" width="'+bw+'" height="'+hT+'" rx="3" fill="#E2E8F0"/>';
-    if(hN>0) s+='<rect x="'+(xc-iw-1)+'" y="'+(yB0-hN)+'" width="'+iw+'" height="'+hN+'" rx="2.5" fill="#0EA5F9"/>';
+    if(hN>0) s+='<rect x="'+(xc-iw-1)+'" y="'+(yB0-hN)+'" width="'+iw+'" height="'+hN+'" rx="2.5" fill="#2E63E6"/>';
     if(hC>0) s+='<rect x="'+(xc+1)+'"    y="'+(yB0-hC)+'" width="'+iw+'" height="'+hC+'" rx="2.5" fill="#16A34A"/>';
   });
   s+='<line x1="'+ML+'" y1="'+yB0+'" x2="'+(W-MR)+'" y2="'+yB0+'" stroke="#CBD5E1" stroke-width="1"/>';
@@ -3712,14 +3714,14 @@ function renderTendencia(data){
     '<div class="sec-hdr"><div class="sec-ttl"><div class="sec-ttl-ico">📉</div>Evolución diaria · ventas y cobertura</div></div>'+
     '<div style="padding:4px 14px 14px">'+
       '<div style="display:flex;flex-wrap:wrap;gap:16px;margin:2px 0 10px">'+
-        leg('#0284C7','Ventas S/')+leg('#E2E8F0','Cobertura total (visitados)')+
-        leg('#0EA5F9','Visitados netos')+leg('#16A34A','Cobertura neta (con venta)')+
+        leg('#1D47B8','Ventas S/')+leg('#E2E8F0','Cobertura total (visitados)')+
+        leg('#2E63E6','Visitados netos')+leg('#16A34A','Cobertura neta (con venta)')+
       '</div>'+
       '<div id="tnd-wrap" style="position:relative">'+
         '<svg id="tnd-svg" viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible" preserveAspectRatio="xMidYMid meet">'+s+'</svg>'+
         '<div id="tnd-tip" style="position:absolute;display:none;pointer-events:none;background:#0F172A;color:#fff;border-radius:10px;padding:9px 11px;font-size:11.5px;line-height:1.65;box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:nowrap;z-index:20"></div>'+
       '</div>'+
-      '<div style="margin-top:8px;font-size:11.5px;color:#94A3B8">Solo días laborables (los domingos no se muestran, salvo que haya habido actividad). Los lunes van sombreados para ubicar el inicio de cada semana. <strong style="color:#0284C7">Haz clic en un día</strong> para filtrar todo el tablero por esa fecha.</div>'+
+      '<div style="margin-top:8px;font-size:11.5px;color:#94A3B8">Solo días laborables (los domingos no se muestran, salvo que haya habido actividad). Los lunes van sombreados para ubicar el inicio de cada semana. <strong style="color:#1D47B8">Haz clic en un día</strong> para filtrar todo el tablero por esa fecha.</div>'+
     '</div>'+
     renderDetalleDia(data)+
     '</div>';
@@ -4573,7 +4575,7 @@ function renderGeo() {
   html += '<div class="map-legend-ttl">Intensidad de ventas</div>';
   html += '<div class="map-legend-row"><div class="map-legend-dot" style="background:#DC2626"></div>Muy alta (top 20%)</div>';
   html += '<div class="map-legend-row"><div class="map-legend-dot" style="background:#F59E0B"></div>Alta</div>';
-  html += '<div class="map-legend-row"><div class="map-legend-dot" style="background:#0EA5F9"></div>Media</div>';
+  html += '<div class="map-legend-row"><div class="map-legend-dot" style="background:#2E63E6"></div>Media</div>';
   html += '<div class="map-legend-row"><div class="map-legend-dot" style="background:#10B981"></div>Baja</div>';
   html += '<div class="map-legend-row"><div class="map-legend-dot" style="background:#94A3B8"></div>Mínima</div>';
   html += '</div>';
@@ -4802,7 +4804,7 @@ function pintarMapaCalor() {
   loader.onAdd = function() {
     var div = L.DomUtil.create('div');
     div.id = 'map-geo-loader';
-    div.innerHTML = '<div style="background:rgba(255,255,255,.96);padding:8px 12px;border-radius:8px;font-size:11px;color:#64748B;box-shadow:0 2px 8px rgba(0,0,0,.1)"><span style="display:inline-block;width:10px;height:10px;border:2px solid #E2E8F0;border-top-color:#0EA5F9;border-radius:50%;animation:spin 1s linear infinite;vertical-align:-2px;margin-right:6px"></span> Cargando mapa...</div>';
+    div.innerHTML = '<div style="background:rgba(255,255,255,.96);padding:8px 12px;border-radius:8px;font-size:11px;color:#64748B;box-shadow:0 2px 8px rgba(0,0,0,.1)"><span style="display:inline-block;width:10px;height:10px;border:2px solid #E2E8F0;border-top-color:#2E63E6;border-radius:50%;animation:spin 1s linear infinite;vertical-align:-2px;margin-right:6px"></span> Cargando mapa...</div>';
     return div;
   };
   loader.addTo(MAP_INSTANCE);
@@ -4840,7 +4842,7 @@ function pintarMapaCalor() {
       if (tot === 0) return '#E5E7EB'; // sin datos
       if (tot >= p80) return '#DC2626';
       if (tot >= p60) return '#F59E0B';
-      if (tot >= p40) return '#0EA5F9';
+      if (tot >= p40) return '#2E63E6';
       if (tot >= p20) return '#10B981';
       return '#94A3B8';
     }
@@ -5528,7 +5530,7 @@ function guardarComentario() {
   var st=document.createElement('style'); st.id='syc-css';
   st.textContent =
     '.panel{background:#fff;border-radius:14px;padding:18px 20px;margin:4px 0 20px}'+
-    '.panel-t{font-size:18px;font-weight:800;color:#051D3A;margin:0 0 4px}'+
+    '.panel-t{font-size:18px;font-weight:800;color:#0B1220;margin:0 0 4px}'+
     '.panel-sub{font-size:13px;color:#64748B;margin:0 0 16px;line-height:1.5}'+
     '.vacio{padding:30px;text-align:center;color:#94A3B8;font-size:14px;background:#F8FAFC;border-radius:10px}'+
     '.apro-card{border:1px solid #E2E8F0;border-radius:12px;padding:14px;margin-bottom:12px}'+
@@ -5540,8 +5542,8 @@ function guardarComentario() {
     '.apro-btns button:active{transform:scale(.97)}'+
     '.b-no{background:#fff;border:2px solid #CBD5E1 !important;color:#334155}'+
     '.b-no:hover{border-color:#94A3B8 !important;background:#F8FAFC}'+
-    '.b-si{background:#0EA5F9;color:#fff}'+
-    '.b-si:hover{background:#0284C7}'+
+    '.b-si{background:#2E63E6;color:#fff}'+
+    '.b-si:hover{background:#1D47B8}'+
     '.bd{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px}'+
     '.bd.g{background:#DCFCE7;color:#15803D}.bd.r{background:#FEE2E2;color:#B91C1C}.bd.a{background:#FEF3C7;color:#B45309}.bd.b{background:#DBEAFE;color:#1D4ED8}'+
     '.tbl-wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px}'+

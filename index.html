@@ -1428,14 +1428,116 @@ function setSegmento(seg){
   if(vis.length){ MODULO_ACTUAL=vis[0].id; TAB_ACTUAL=vis[0].tabs[0]; }
   renderSide(); renderTabs(); renderContent();
 }
+var _MERC_DATA=[], _MERC_FECHA='', _MERC_ZONA='';
+var MERC_EG_NM=15, MERC_EG_NA=6;
+function _mercHoy(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function _mercEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function _mercDriveId(u){ var m=String(u||'').match(/[-\w]{25,}/); return m?m[0]:''; }
+function _mercParseFotos(s){
+  var out=[]; String(s||'').split(' | ').forEach(function(p){ p=p.trim(); if(!p)return;
+    var i=p.indexOf(': '); var u=i>=0?p.slice(i+2):p; if(!u)return; out.push({url:u,id:_mercDriveId(u)}); });
+  return out;
+}
+function _mercParse(d){
+  var qm=String(_fvD(d,'eg_quiebre_mand')||'').split(' | ').filter(Boolean);
+  var qa=String(_fvD(d,'eg_quiebre_adic')||'').split(' | ').filter(Boolean);
+  return { id:_fvD(d,'id'), fecha:_fvD(d,'fecha'), hora:_fvD(d,'hora'), usuario:_fvD(d,'usuario'),
+    zona:_fvD(d,'zona'), cuc:_fvD(d,'cuc'), nombre:_fvD(d,'nombre'), mercado:_fvD(d,'mercado'),
+    ciudad:_fvD(d,'ciudad'), tipo:_fvD(d,'tipo'), atendido:_fvD(d,'atendido'),
+    motivo:_fvD(d,'motivo'), motivoTxt:_fvD(d,'motivoTxt'), ejecutado:_fvD(d,'ejecutado'),
+    materiales:_fvD(d,'materiales'), afiche:_fvD(d,'afiche'),
+    lat:_fvD(d,'lat'), lng:_fvD(d,'lng'),
+    qm:qm.length, qa:qa.length, qmList:qm, qaList:qa, fotos:_mercParseFotos(_fvD(d,'fotos')) };
+}
 function renderMercPronto(){
   var cont=document.getElementById('content'); if(!cont) return;
-  cont.innerHTML='<div style="max-width:560px;margin:34px auto;text-align:center;padding:0 16px">'
-    +'<div style="font-size:52px;margin-bottom:10px">🧃</div>'
-    +'<div style="font-size:20px;font-weight:800;color:var(--text);margin-bottom:8px">Gestión de Mercaderismo</div>'
-    +'<div style="font-size:14px;color:var(--t2);line-height:1.6">Este módulo está en construcción. Aquí verás la gestión de los mercaderistas (visitas a mercados, ejecución, elementos, plan Exhibe &amp; Gana y seguimiento en vivo) una vez que definamos el detalle.</div>'
-    +'<div style="margin-top:18px;display:inline-block;font-size:12px;font-weight:700;color:var(--amber);background:var(--amber-l);padding:7px 14px;border-radius:20px">Próximamente</div>'
-    +'</div>';
+  if(!_MERC_FECHA) _MERC_FECHA=_mercHoy();
+  cont.innerHTML='<div style="padding:14px 16px 24px">'
+   +'<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px">'
+   +'<div style="font-size:18px;font-weight:800;color:var(--text);margin-right:auto">🧃 Gestión de Mercaderismo</div>'
+   +'<label style="font-size:12px;color:var(--t2);font-weight:600">Fecha <input type="date" id="merc-fecha" value="'+_MERC_FECHA+'" onchange="_mercSetFecha(this.value)" style="margin-left:6px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;font-family:inherit"></label>'
+   +'<select id="merc-zona" onchange="_mercSetZona(this.value)" style="padding:7px 10px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:12px"><option value="">Todas las zonas</option></select>'
+   +'<button onclick="_mercCargar()" style="padding:7px 14px;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:9px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit">↻ Actualizar</button>'
+   +'</div><div id="merc-body"></div></div>';
+  _mercCargar();
+}
+function _mercSetFecha(v){ _MERC_FECHA=v; _mercCargar(); }
+function _mercSetZona(v){ _MERC_ZONA=v; _mercPaint(); }
+function _mercCargar(){
+  var body=document.getElementById('merc-body'); if(body) body.innerHTML='<div style="text-align:center;padding:48px;color:var(--t2)">Cargando gestión…</div>';
+  fbRunQuery('merc_gestion', _MERC_FECHA, _MERC_FECHA, function(docs){
+    body=document.getElementById('merc-body');
+    if(docs==null){ if(body) body.innerHTML='<div style="text-align:center;padding:48px;color:var(--red)">No se pudo conectar con la base. Intenta “↻ Actualizar”.</div>'; return; }
+    _MERC_DATA=docs.map(_mercParse);
+    var sel=document.getElementById('merc-zona');
+    if(sel){ var zs={}; _MERC_DATA.forEach(function(r){ if(r.zona) zs[r.zona]=1; });
+      sel.innerHTML='<option value="">Todas las zonas</option>'+Object.keys(zs).sort().map(function(z){return '<option value="'+_mercEsc(z)+'"'+(z===_MERC_ZONA?' selected':'')+'>'+_mercEsc(z)+'</option>';}).join(''); }
+    _mercPaint();
+  });
+}
+function _mercPaint(){
+  var body=document.getElementById('merc-body'); if(!body) return;
+  var data=_MERC_DATA.filter(function(r){ return !_MERC_ZONA || r.zona===_MERC_ZONA; });
+  if(!data.length){ body.innerHTML='<div style="text-align:center;padding:48px;color:var(--t2)">Sin registros para esta fecha'+(_MERC_ZONA?(' en '+_mercEsc(_MERC_ZONA)):'')+'.</div>'; return; }
+  var aten=data.filter(function(r){return r.atendido==='si';});
+  var noAt=data.filter(function(r){return r.atendido==='no';});
+  var users={}; data.forEach(function(r){ users[r.usuario]=1; });
+  var afi=aten.filter(function(r){return r.afiche==='si';}).length;
+  function kpi(v,l,c){ return '<div style="flex:1;min-width:118px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px"><div style="font-size:26px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:11.5px;color:var(--t2);font-weight:600;margin-top:2px">'+l+'</div></div>'; }
+  var h='<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px">';
+  h+=kpi(Object.keys(users).length,'Mercaderistas activos','var(--blue)');
+  h+=kpi(aten.length,'PDVs atendidos','var(--green)');
+  h+=kpi(noAt.length,'No atendidos','var(--amber)');
+  h+=kpi(afi,'Con afiche','var(--purple)');
+  h+='</div>';
+  var byU={}; data.forEach(function(r){ (byU[r.usuario]=byU[r.usuario]||[]).push(r); });
+  h+='<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:18px;overflow:hidden">';
+  h+='<div style="font-size:12px;font-weight:700;color:var(--text);padding:12px 16px 8px">⏱️ Jornada por mercaderista</div>';
+  h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px">';
+  h+='<tr style="color:var(--t2);text-align:left"><th style="padding:8px 16px;font-weight:600">Mercaderista</th><th style="padding:8px;font-weight:600">Zona</th><th style="padding:8px;font-weight:600">Ingreso</th><th style="padding:8px;font-weight:600">Salida</th><th style="padding:8px;font-weight:600">Atendidos</th><th style="padding:8px 16px;font-weight:600">No at.</th></tr>';
+  Object.keys(byU).sort().forEach(function(u){
+    var rs=byU[u]; var horas=rs.map(function(r){return r.hora;}).filter(Boolean).sort();
+    var ina=rs.filter(function(r){return r.atendido==='si';}).length;
+    var noa=rs.filter(function(r){return r.atendido==='no';}).length;
+    h+='<tr style="border-top:1px solid var(--border)"><td style="padding:9px 16px;font-weight:700;color:var(--text)">'+_mercEsc(u)+'</td><td style="padding:9px;color:var(--t2)">'+_mercEsc(rs[0].zona)+'</td><td style="padding:9px;color:var(--green);font-weight:600">'+(horas[0]||'—')+'</td><td style="padding:9px;color:var(--red);font-weight:600">'+(horas[horas.length-1]||'—')+'</td><td style="padding:9px;font-weight:700;color:var(--text)">'+ina+'</td><td style="padding:9px 16px;color:var(--t2)">'+noa+'</td></tr>';
+  });
+  h+='</table></div></div>';
+  h+='<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:10px">📍 Detalle de PDVs ('+data.length+')</div>';
+  data.sort(function(a,b){ return (a.usuario+(a.hora||'')).localeCompare(b.usuario+(b.hora||'')); });
+  data.forEach(function(r){ h+=_mercCard(r); });
+  body.innerHTML=h;
+}
+function _mercCard(r){
+  var esEG=['LIMA','AREQUIPA'].indexOf(String(r.zona||'').toUpperCase())>=0;
+  var badge=r.atendido==='si'
+    ? '<span style="background:var(--green-l);color:var(--green);font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap">✓ Atendido</span>'
+    : '<span style="background:var(--amber-l);color:var(--amber);font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap">⛔ No atendido</span>';
+  var h='<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:11px">';
+  h+='<div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:'+(r.atendido==='si'?'10px':'4px')+'">';
+  h+='<div style="flex:1"><div style="font-size:14px;font-weight:800;color:var(--text)">'+_mercEsc(r.nombre)+'</div>';
+  h+='<div style="font-size:11.5px;color:var(--t2);margin-top:2px">'+_mercEsc(r.mercado)+' · '+_mercEsc(r.ciudad)+' · <b>'+_mercEsc(r.usuario)+'</b> · '+_mercEsc(r.hora)+'</div></div>';
+  h+=badge+'</div>';
+  if(r.atendido==='si'){
+    function fila(l,v){ return '<div style="font-size:12.5px;color:var(--text);margin-bottom:5px"><span style="color:var(--t3);font-weight:600">'+l+': </span>'+v+'</div>'; }
+    h+=fila('Ejecutado',_mercEsc(r.ejecutado||'—'));
+    h+=fila('Materiales',_mercEsc(r.materiales||'—'));
+    h+=fila('Afiche',r.afiche==='si'?'Sí':(r.afiche==='no'?'No':'—'));
+    if(esEG){
+      h+=fila('Exhibe &amp; Gana','Mandatorios <b>'+(MERC_EG_NM-r.qm)+'/'+MERC_EG_NM+'</b> · Adicionales <b>'+(MERC_EG_NA-r.qa)+'/'+MERC_EG_NA+'</b>'+((r.qm||r.qa)?(' <span style="color:var(--red)">(quiebre: '+_mercEsc([].concat(r.qmList,r.qaList).join(', '))+')</span>'):''));
+    }
+    if(r.fotos.length){
+      h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">';
+      r.fotos.forEach(function(f){ var th=f.id?('https://drive.google.com/thumbnail?id='+f.id+'&sz=w300'):f.url;
+        h+='<a href="'+f.url+'" target="_blank" rel="noopener"><img src="'+th+'" loading="lazy" onerror="this.style.opacity=.25" style="width:72px;height:72px;object-fit:cover;border-radius:9px;border:1px solid var(--border)"></a>'; });
+      h+='</div>';
+    }
+  } else {
+    var mot=r.motivo==='OTROS'?('Otros: '+(r.motivoTxt||'')):(r.motivo==='NO PERMITE'?'No permite mercaderismo':(r.motivo==='CERRADO'?'Cerrado':r.motivo));
+    h+='<div style="font-size:12.5px;color:var(--amber);font-weight:600">Motivo: '+_mercEsc(mot||'—')+'</div>';
+  }
+  if(r.lat && r.lng){ h+='<div style="margin-top:9px"><a href="https://www.google.com/maps?q='+encodeURIComponent(r.lat+','+r.lng)+'" target="_blank" rel="noopener" style="font-size:12px;color:var(--blue);font-weight:600;text-decoration:none">📍 Ver ubicación</a></div>'; }
+  h+='</div>';
+  return h;
 }
 function toggleSide(ev){
   if(ev && ev.stopPropagation) ev.stopPropagation();

@@ -1161,7 +1161,22 @@ var SEGMENTO_ACTUAL = 'promotoria';
 // ════════ CONFIG · USUARIOS (nombre + primer apellido) ════════
 var FB_DOCS_D = 'https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_D+'/databases/(default)/documents';
 var _USUARIOS = {};
+// Mercaderistas por supervisor (igual que en la app) — para nombrarlos aquí
+var MERC_SUP_MAP_D={"SUPLIMA":["MERCLIM1","MERCLIM2","MERCLIM3","MERCLIM4"],"SUPAREQUIPA":["MERCAQP","MERCCUS","MERCICA","MERCHINCHA"],"SUPPIURA":["MERCPIU","MERCCIX","MERCTRUX"],"SUPHUANCAYO":["MERCHYO","MERCTPP","MERCIQU","MERCPUC"]};
+var MERC_EXTRA_D=["MERCPRUEBA"];
+var MERC_ZLBL_D={"MERCPRUEBA":"Prueba · Lima","MERCLIM1":"Huamantanga / Fiori","MERCLIM2":"Caqueta / La Parada","MERCLIM3":"Ciudad de Dios / Unicachi Sur","MERCLIM4":"Productores / Valle Sagrado","MERCAQP":"Arequipa","MERCCUS":"Cusco","MERCICA":"Sur Chico (Ica)","MERCHINCHA":"Sur Chico (Chincha)","MERCPIU":"Piura","MERCCIX":"Chiclayo","MERCTRUX":"Trujillo","MERCHYO":"Huancayo","MERCTPP":"Tarapoto","MERCIQU":"Iquitos","MERCPUC":"Pucallpa"};
 function _escU(s){ return String(s==null?'':s).replace(/"/g,'&quot;'); }
+function _uRowU(code, hint){
+  var u=_USUARIOS[code]||{};
+  var inp='padding:9px 11px;border:1px solid var(--border);border-radius:9px;font-size:13px;background:var(--card);color:var(--text);font-family:inherit';
+  var h='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 12px;margin-bottom:9px">';
+  h+='<div style="min-width:96px"><div style="font-family:\'IBM Plex Mono\',ui-monospace,monospace;font-weight:600;font-size:12px;color:var(--text)">'+code+'</div>'+(hint?'<div style="font-size:10.5px;color:var(--t3);margin-top:1px">'+_escU(hint)+'</div>':'')+'</div>';
+  h+='<input id="un_'+code+'" placeholder="Nombre" value="'+_escU(u.nombre)+'" style="'+inp+';flex:1;min-width:120px">';
+  h+='<input id="ua_'+code+'" placeholder="Primer apellido" value="'+_escU(u.apellido)+'" style="'+inp+';flex:1;min-width:120px">';
+  h+='<button onclick="guardarUsuario(\''+code+'\',event)" style="border:0;border-radius:9px;background:var(--blue);color:#fff;font-weight:700;font-size:13px;padding:9px 16px;cursor:pointer">Guardar</button>';
+  h+='</div>';
+  return h;
+}
 function renderUsuarios(){
   var cont = document.getElementById('content');
   cont.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando usuarios\u2026</div>';
@@ -1179,22 +1194,26 @@ function pintarUsuarios(){
   var inp = 'padding:9px 11px;border:1px solid var(--border);border-radius:9px;font-size:13px;background:var(--card);color:var(--text);font-family:inherit';
   var h = '';
   h += '<div style="font-size:17px;font-weight:700;margin-bottom:4px">\ud83e\udde9 Usuarios \u2014 nombres</div>';
-  h += '<div style="font-size:12.5px;color:var(--t2);margin-bottom:16px">Registra el <b>nombre y primer apellido</b> de cada promotora. Aparecer\u00e1 en su app al ingresar.</div>';
+  h += '<div style="font-size:12.5px;color:var(--t2);margin-bottom:16px">Registra el <b>nombre y primer apellido</b> de cada promotora y mercaderista. Aparecer\u00e1 en su app al ingresar.</div>';
+  h += '<div style="font-size:13px;font-weight:800;color:var(--blue);margin:6px 0 2px">\ud83d\udc63 PROMOTOR\u00cdA</div>';
   Object.keys(SUP_MAP).forEach(function(sup){
     if(sup==='USUARIOPRUEBA') return;
     var proms = SUP_MAP[sup] || [];
     var supNom = (USERS[sup] && USERS[sup].nombre) ? USERS[sup].nombre : sup;
-    h += '<div style="margin:16px 0 8px;font-weight:800;font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.5px">'+sup+' \u00b7 '+supNom+'</div>';
-    proms.forEach(function(code){
-      var u = _USUARIOS[code] || {};
-      h += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 12px;margin-bottom:9px">';
-      h +=  '<div style="font-family:\'IBM Plex Mono\',ui-monospace,monospace;font-weight:600;font-size:12px;min-width:92px;color:var(--text)">'+code+'</div>';
-      h +=  '<input id="un_'+code+'" placeholder="Nombre" value="'+_escU(u.nombre)+'" style="'+inp+';flex:1;min-width:120px">';
-      h +=  '<input id="ua_'+code+'" placeholder="Primer apellido" value="'+_escU(u.apellido)+'" style="'+inp+';flex:1;min-width:120px">';
-      h +=  '<button onclick="guardarUsuario(\''+code+'\',event)" style="border:0;border-radius:9px;background:var(--blue);color:#fff;font-weight:700;font-size:13px;padding:9px 16px;cursor:pointer">Guardar</button>';
-      h += '</div>';
-    });
+    h += '<div style="margin:14px 0 8px;font-weight:800;font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.5px">'+sup+' \u00b7 '+supNom+'</div>';
+    proms.forEach(function(code){ h += _uRowU(code,''); });
   });
+  h += '<div style="font-size:13px;font-weight:800;color:var(--green);margin:24px 0 2px">\ud83e\uddc3 MERCADERISMO</div>';
+  Object.keys(MERC_SUP_MAP_D).forEach(function(sup){
+    var mercs = MERC_SUP_MAP_D[sup] || [];
+    var supNom = (USERS[sup] && USERS[sup].nombre) ? USERS[sup].nombre : sup;
+    h += '<div style="margin:14px 0 8px;font-weight:800;font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.5px">'+sup+' \u00b7 '+supNom+'</div>';
+    mercs.forEach(function(code){ h += _uRowU(code, MERC_ZLBL_D[code]||''); });
+  });
+  if(MERC_EXTRA_D.length){
+    h += '<div style="margin:14px 0 8px;font-weight:800;font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.5px">Pruebas</div>';
+    MERC_EXTRA_D.forEach(function(code){ h += _uRowU(code, MERC_ZLBL_D[code]||''); });
+  }
   cont.innerHTML = h;
 }
 function guardarUsuario(code, ev){

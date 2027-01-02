@@ -973,6 +973,7 @@ var TABS_CONFIG = [
   {id:"merc_pronto", lbl:"Gestión", ico:"🧃"},
   {id:"marcaciones", lbl:"Marcaciones", ico:"📍"},
   {id:"conclusiones", lbl:"Conclusiones", ico:"📝"},
+  {id:"estructuras", lbl:"Estructuras", ico:"🧱"},
   {id:"cruce_ffvv", lbl:"Cruce de Avance FFVV", ico:"📊"},
   {id:"apro_relevos", lbl:"Relevos", ico:"✋"},
   {id:"apro_marcas", lbl:"Marcaciones", ico:"🔄"},
@@ -1149,6 +1150,7 @@ var MODULOS = [
   {id:'personal',     ico:'👣', lbl:'Personal',     tabs:['marcaciones','asistencia','justificaciones']},
   {id:'geografia',    ico:'📍', lbl:'Geografía',    tabs:['geo']},
   {id:'conclusiones', ico:'📝', lbl:'Conclusiones', tabs:['conclusiones']},
+  {id:'estructuras',  ico:'🧱', lbl:'Estructuras FFVV', tabs:['estructuras'], roles:['jefe','sup']},
   {id:'herramientas', ico:'🧰', lbl:'Herramientas', tabs:['cruce_ffvv']},
   {id:'aprobaciones', ico:'✋', lbl:'Aprobaciones', tabs:['apro_relevos','apro_marcas']},
   {id:'config',       ico:'⚙️', lbl:'Configuración', tabs:['usuarios','promos'], roles:['jefe']},
@@ -3993,6 +3995,7 @@ function renderContent() {
   else if (TAB_ACTUAL === 'mapageneral') renderMapaGeneral();
   else if (TAB_ACTUAL === 'statusday') renderStatusDay();
   else if (TAB_ACTUAL === 'conclusiones') renderConclusiones();
+  else if (TAB_ACTUAL === 'estructuras') renderEstructuras();
   else if (TAB_ACTUAL === 'cruce_ffvv') renderCruceFFVV();
   else if (TAB_ACTUAL === 'apro_relevos') renderAproRelevos();
   else if (TAB_ACTUAL === 'apro_marcas') renderAproMarcas();
@@ -5961,6 +5964,137 @@ function renderSkusPorGeo(data) {
 // ════════════════════════════════════════════════════════
 // TAB: CONCLUSIONES
 // ════════════════════════════════════════════════════════
+// ═══════════ ESTRUCTURAS FFVV (persistentes, base del cruce) ═══════════
+var _EST_MES='', _EST_LIST=[], _EST_EDIT=null, _EST_EDITKEY='';
+function _estEsc(s){ return String(s==null?'':s).replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function renderEstructuras(){
+  var cont=document.getElementById('content'); if(!cont) return;
+  if(!_EST_MES) _EST_MES=(typeof _mesActualStr==='function')?_mesActualStr():new Date().toISOString().slice(0,7);
+  cont.innerHTML='<div style="padding:4px 2px 24px" id="est-wrap"><div class="loading"><div class="spinner"></div>Cargando estructuras…</div></div>';
+  _estCargar(_EST_MES, function(list){ _EST_LIST=list||[]; _EST_EDIT=null; _estPintar(); });
+}
+function _estCargar(mes, cb){
+  var body={structuredQuery:{from:[{collectionId:'estructuras'}],where:{fieldFilter:{field:{fieldPath:'mes'},op:'EQUAL',value:{stringValue:mes}}}}};
+  fetch(FB_RUNQUERY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){ return r.status===200?r.json():[]; })
+    .then(function(rows){
+      var out=[];
+      (rows||[]).forEach(function(row){ var d=row.document; if(!d||!d.fields) return;
+        if(String(_fvD(d,'activo'))==='false') return;
+        var filas=[]; try{ filas=JSON.parse(_fvD(d,'filasJson')||'[]'); }catch(e){}
+        out.push({ key:d.name.split('/').pop(), nombre:_fvD(d,'nombre'), distribuidora:_fvD(d,'distribuidora'),
+          distSlug:_fvD(d,'distSlug'), supervisor:_fvD(d,'supervisor'), owner:_fvD(d,'owner'), filas:filas }); });
+      out.sort(function(a,b){ return String(a.distribuidora).localeCompare(String(b.distribuidora)); });
+      cb(out);
+    }).catch(function(){ cb(null); });
+}
+function _estMesesOpts(){
+  var hoy=new Date(), h='';
+  for(var i=0;i<6;i++){ var d=new Date(hoy.getFullYear(),hoy.getMonth()-i,1); var m=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);
+    h+='<option value="'+m+'"'+(m===_EST_MES?' selected':'')+'>'+((typeof _mesLabel==='function')?_mesLabel(m):m)+'</option>'; }
+  return h;
+}
+function estCambiarMes(m){ _EST_MES=m; renderEstructuras(); }
+function _estPintar(){
+  var w=document.getElementById('est-wrap'); if(!w) return;
+  if(_EST_EDIT){ _estForm(); return; }
+  var h='';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px">';
+  h+='<div style="font-size:17px;font-weight:700;color:var(--text);margin-right:auto">🧱 Estructuras de la fuerza de ventas</div>';
+  h+='<label style="font-size:12px;color:var(--t2);font-weight:600">Mes <select onchange="estCambiarMes(this.value)" style="margin-left:6px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;font-family:inherit">'+_estMesesOpts()+'</select></label>';
+  h+='<button onclick="estNueva()" style="padding:8px 14px;border:0;border-radius:9px;background:var(--blue);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">＋ Nueva estructura</button>';
+  h+='</div>';
+  h+='<div style="font-size:12.5px;color:var(--t2);margin-bottom:14px">Carga una vez al mes los vendedores y su cuota por distribuidora. Queda guardada para todos (jefe y supervisores) y sirve de base para el cruce con Estrategio.</div>';
+  if(!_EST_LIST.length){ h+='<div style="padding:28px;text-align:center;color:var(--t3);border:1px dashed var(--border);border-radius:12px">Aún no hay estructuras para este mes. Crea la primera ↑</div>'; }
+  else {
+    _EST_LIST.forEach(function(e,i){
+      var cuota=0; (e.filas||[]).forEach(function(f){ cuota+=(parseFloat(f.cuota)||0); });
+      h+='<div style="background:var(--card);border:1px solid var(--border);border-radius:13px;padding:13px 15px;margin-bottom:10px">';
+      h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">';
+      h+='<div style="flex:1;min-width:180px"><div style="font-size:14px;font-weight:800;color:var(--text)">'+_estEsc(e.distribuidora||e.nombre||'(sin nombre)')+'</div>';
+      h+='<div style="font-size:11.5px;color:var(--t2);margin-top:2px">'+(e.supervisor?('Sup: '+_estEsc(e.supervisor)+' · '):'')+(e.filas||[]).length+' vendedores · cuota '+(cuota?cuota.toLocaleString('es-PE'):'—')+'</div></div>';
+      h+='<button onclick="estEditar('+i+')" style="border:1px solid var(--border);background:#fff;color:var(--text);border-radius:9px;font-weight:700;font-size:12px;padding:8px 13px;cursor:pointer;font-family:inherit">Editar</button>';
+      h+='<button onclick="estDescargar('+i+')" style="border:1px solid var(--border);background:#fff;color:var(--blue);border-radius:9px;font-weight:700;font-size:12px;padding:8px 13px;cursor:pointer;font-family:inherit">⬇ Excel</button>';
+      h+='<button onclick="estEliminar('+i+')" style="border:1px solid var(--border);background:#fff;color:var(--red);border-radius:9px;font-weight:700;font-size:12px;padding:8px 11px;cursor:pointer;font-family:inherit">✕</button>';
+      h+='</div></div>';
+    });
+  }
+  w.innerHTML=h;
+}
+function estNueva(){ _EST_EDIT={nombre:'',distribuidora:'',supervisor:'',filas:[{vendedor:'',dni:'',codigo:'',cuota:''}]}; _EST_EDITKEY=''; _estPintar(); }
+function estEditar(i){ var e=_EST_LIST[i]; if(!e) return; _EST_EDIT=JSON.parse(JSON.stringify(e)); _EST_EDITKEY=e.key; if(!_EST_EDIT.filas||!_EST_EDIT.filas.length)_EST_EDIT.filas=[{vendedor:'',dni:'',codigo:'',cuota:''}]; _estPintar(); }
+function estCancel(){ _EST_EDIT=null; _estPintar(); }
+function _estSet(k,v){ _EST_EDIT[k]=v; }
+function estFila(i,campo,v){ if(_EST_EDIT.filas[i]) _EST_EDIT.filas[i][campo]=v; }
+function estFilaAdd(){ _EST_EDIT.filas.push({vendedor:'',dni:'',codigo:'',cuota:''}); _estForm(); }
+function estFilaDel(i){ _EST_EDIT.filas.splice(i,1); if(!_EST_EDIT.filas.length)_EST_EDIT.filas=[{vendedor:'',dni:'',codigo:'',cuota:''}]; _estForm(); }
+function estPegar(){
+  var ta=document.getElementById('est-paste'); if(!ta) return; var txt=ta.value||''; if(!txt.trim()){ alert('Pega primero las filas desde Excel.'); return; }
+  var filas=[]; txt.split(/\r?\n/).forEach(function(ln){ if(!ln.trim())return; var c=ln.split('\t'); if(c.length<2)c=ln.split(/\s{2,}|,|;/);
+    filas.push({vendedor:(c[0]||'').trim(), dni:(c[1]||'').trim(), codigo:(c[2]||'').trim(), cuota:(c[3]||'').trim()}); });
+  if(filas.length){ _EST_EDIT.filas=filas; _estForm(); }
+}
+function _estForm(){
+  var w=document.getElementById('est-wrap'); if(!w) return; var e=_EST_EDIT;
+  var inp='padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;font-family:inherit;background:var(--card);color:var(--text)';
+  var h='';
+  h+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><button onclick="estCancel()" style="border:1px solid var(--border);background:#fff;border-radius:9px;font-weight:700;padding:7px 12px;cursor:pointer;font-family:inherit">‹ Volver</button><div style="font-size:16px;font-weight:800;color:var(--text)">'+(_EST_EDITKEY?'Editar estructura':'Nueva estructura')+' · '+((typeof _mesLabel==='function')?_mesLabel(_EST_MES):_EST_MES)+'</div></div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">';
+  h+='<label style="flex:1;min-width:180px;font-size:11.5px;color:var(--t2);font-weight:600">Distribuidora<br><select id="est-dist" style="'+inp+';width:100%;margin-top:4px"><option value="">Seleccionar…</option>'+DIST_MASTER.map(function(d){return '<option'+(e.distribuidora===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select></label>';
+  h+='<label style="flex:1;min-width:160px;font-size:11.5px;color:var(--t2);font-weight:600">Supervisor<br><input id="est-sup" value="'+_estEsc(e.supervisor)+'" placeholder="Nombre supervisor" style="'+inp+';width:100%;margin-top:4px"></label>';
+  h+='</div>';
+  h+='<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">Vendedores</div>';
+  h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px" id="est-tab"><tr style="color:var(--t2);text-align:left"><th style="padding:5px">Vendedor</th><th style="padding:5px">DNI</th><th style="padding:5px">Código</th><th style="padding:5px">Cuota</th><th></th></tr>';
+  e.filas.forEach(function(f,i){
+    h+='<tr><td style="padding:3px"><input value="'+_estEsc(f.vendedor)+'" oninput="estFila('+i+',\'vendedor\',this.value)" style="'+inp+';min-width:150px"></td>';
+    h+='<td style="padding:3px"><input value="'+_estEsc(f.dni)+'" oninput="estFila('+i+',\'dni\',this.value)" style="'+inp+';width:90px"></td>';
+    h+='<td style="padding:3px"><input value="'+_estEsc(f.codigo)+'" oninput="estFila('+i+',\'codigo\',this.value)" style="'+inp+';width:80px"></td>';
+    h+='<td style="padding:3px"><input value="'+_estEsc(f.cuota)+'" oninput="estFila('+i+',\'cuota\',this.value)" style="'+inp+';width:90px"></td>';
+    h+='<td style="padding:3px"><button onclick="estFilaDel('+i+')" style="border:0;background:transparent;color:var(--red);font-weight:700;cursor:pointer;font-size:14px">✕</button></td></tr>';
+  });
+  h+='</table></div>';
+  h+='<button onclick="estFilaAdd()" style="margin-top:8px;border:1px dashed var(--border);background:#fff;color:var(--blue);border-radius:9px;font-weight:700;font-size:12px;padding:8px 14px;cursor:pointer;font-family:inherit">＋ Agregar vendedor</button>';
+  h+='<div style="margin-top:16px;background:var(--card);border:1px solid var(--border);border-radius:11px;padding:12px">';
+  h+='<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px">Pegar desde Excel (Vendedor · DNI · Código · Cuota, separados por tab)</div>';
+  h+='<textarea id="est-paste" rows="4" placeholder="Copia las columnas en Excel y pégalas aquí…" style="width:100%;'+inp+'"></textarea>';
+  h+='<button onclick="estPegar()" style="margin-top:8px;border:1px solid var(--border);background:#fff;color:var(--text);border-radius:9px;font-weight:700;font-size:12px;padding:8px 14px;cursor:pointer;font-family:inherit">Cargar filas pegadas</button></div>';
+  h+='<button onclick="estGuardar(event)" style="width:100%;margin-top:16px;border:0;border-radius:11px;background:var(--blue);color:#fff;font-weight:700;font-size:14px;padding:13px;cursor:pointer;font-family:inherit">💾 Guardar estructura</button>';
+  w.innerHTML=h;
+  var ds=document.getElementById('est-dist'); if(ds) ds.onchange=function(){ _estSet('distribuidora',this.value); };
+  var sp=document.getElementById('est-sup'); if(sp) sp.oninput=function(){ _estSet('supervisor',this.value); };
+}
+function estGuardar(ev){
+  var e=_EST_EDIT; if(!e.distribuidora){ alert('Selecciona la distribuidora.'); return; }
+  var filas=(e.filas||[]).filter(function(f){ return (f.vendedor||'').trim()||(f.dni||'').trim(); });
+  if(!filas.length){ alert('Agrega al menos un vendedor.'); return; }
+  var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
+  var slug=_distSlug(e.distribuidora); var key=_EST_EDITKEY||(_EST_MES+'__'+slug);
+  var fields={ mes:{stringValue:_EST_MES}, nombre:{stringValue:e.distribuidora}, distribuidora:{stringValue:e.distribuidora},
+    distSlug:{stringValue:slug}, supervisor:{stringValue:e.supervisor||''}, filasJson:{stringValue:JSON.stringify(filas)},
+    owner:{stringValue:(SESION&&(SESION.nombre||SESION.user))||''}, activo:{stringValue:'true'}, savedAt:{timestampValue:new Date().toISOString()} };
+  var url=FB_DOCS_D+'/estructuras/'+encodeURIComponent(key)+'?key='+FB_KEY_D;
+  fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields})})
+    .then(function(r){ return r.status===200; }).catch(function(){ return false; })
+    .then(function(ok){ if(btn){ btn.disabled=false; btn.textContent='💾 Guardar estructura'; }
+      if(ok){ renderEstructuras(); } else alert('No se pudo guardar. Revisa tu conexión.'); });
+}
+function estEliminar(i){
+  var e=_EST_LIST[i]; if(!e) return; if(!confirm('¿Quitar la estructura de '+(e.distribuidora||'')+'?')) return;
+  var url=FB_DOCS_D+'/estructuras/'+encodeURIComponent(e.key)+'?key='+FB_KEY_D+'&updateMask.fieldPaths=activo';
+  fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{activo:{stringValue:'false'}}})})
+    .then(function(r){ if(r.status===200){ renderEstructuras(); } else alert('No se pudo quitar.'); }).catch(function(){ alert('No se pudo quitar.'); });
+}
+function estDescargar(i){
+  var e=_EST_LIST[i]; if(!e) return;
+  _cargarSheetJS(function(){
+    var aoa=[['ESTRUCTURA FFVV — '+((typeof _mesLabel==='function')?_mesLabel(_EST_MES):_EST_MES)],['Distribuidora',e.distribuidora],['Supervisor',e.supervisor||''],[],['Vendedor','DNI','Código','Cuota']];
+    (e.filas||[]).forEach(function(f){ aoa.push([f.vendedor||'',f.dni||'',f.codigo||'',parseFloat(f.cuota)||0]); });
+    var wb=XLSX.utils.book_new(); var ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:28},{wch:14},{wch:12},{wch:12}];
+    XLSX.utils.book_append_sheet(wb, ws, 'Estructura');
+    XLSX.writeFile(wb, 'Estructura_'+_distSlug(e.distribuidora)+'_'+_EST_MES+'.xlsx');
+  });
+}
+
 function renderCruceFFVV(){
   var cont = document.getElementById('content'); if(!cont) return;
   // Idempotente: si el iframe ya está montado, no lo recargues (para no perder los datos cargados en la herramienta)
@@ -5969,6 +6103,7 @@ function renderCruceFFVV(){
     + '<div style="margin-bottom:10px">'
     +   '<div style="font-size:17px;font-weight:700;color:var(--text)">🧰 Cruce de Avance FFVV</div>'
     +   '<div style="font-size:12px;color:var(--t2);margin-top:2px">Cruza el avance de venta vs. las estructuras de la fuerza de ventas, genera tarjetas por supervisor, ranking y exportaciones. La información que cargas se procesa <b>solo en tu navegador</b> — no se envía a ningún servidor.</div>'
+    +   '<div style="font-size:12px;color:var(--blue);margin-top:6px;font-weight:600;cursor:pointer" onclick="setTab(\'estructuras\')">🧱 Tus estructuras guardadas están en «Estructuras FFVV» — descárgalas desde ahí y cárgalas aquí.</div>'
     + '</div>'
     + '<iframe id="cruce-ffvv-frame" src="Cruce_Avance_FFVV.html?v=' + Date.now() + '" title="Cruce de Avance FFVV" '
     +   'style="width:100%;height:82vh;min-height:620px;border:1px solid var(--border);border-radius:14px;background:#fff;display:block"></iframe>';

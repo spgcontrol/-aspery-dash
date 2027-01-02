@@ -1366,51 +1366,122 @@ function exportarValidaciones(ev){
     });
   });
 }
+// Maestro distribuidora·sede (semilla del archivo de diciembre; luego editable por estructuras)
+var MAESTRO_VAL=[
+ {dist:"DIJISA",sede:"Lima",plaza:"LIMA",ejecutivo:"MICAELA MENDIETA",supervisor:"Brandy Ceras"},
+ {dist:"EDUSA",sede:"Lima",plaza:"LIMA",ejecutivo:"MICAELA MENDIETA",supervisor:"Brandy Ceras"},
+ {dist:"Grupo Vega",sede:"Lima Centro",plaza:"LIMA",ejecutivo:"LUCIA BARRUTIA",supervisor:"Brandy Ceras"},
+ {dist:"Grupo Vega",sede:"Lima Este",plaza:"LIMA",ejecutivo:"LUCIA BARRUTIA",supervisor:"Brandy Ceras"},
+ {dist:"Grupo Vega",sede:"Lima Norte",plaza:"LIMA",ejecutivo:"LUCIA BARRUTIA",supervisor:"Brandy Ceras"},
+ {dist:"Jirusa",sede:"Lima",plaza:"LIMA",ejecutivo:"JOSELYN RAMOS",supervisor:"Brandy Ceras"},
+ {dist:"Molisac",sede:"Lima Este",plaza:"LIMA",ejecutivo:"ANTONELLA DIAZ",supervisor:"Brandy Ceras"},
+ {dist:"Redijisa",sede:"Lima",plaza:"LIMA",ejecutivo:"JOSELYN RAMOS",supervisor:"Brandy Ceras"},
+ {dist:"YICHANG",sede:"Lima Este",plaza:"LIMA",ejecutivo:"LUCIA BARRUTIA",supervisor:"Brandy Ceras"},
+ {dist:"YICHANG",sede:"Lima Norte y Callao",plaza:"LIMA",ejecutivo:"LUCIA BARRUTIA",supervisor:"Brandy Ceras"},
+ {dist:"YICHANG",sede:"Lima Sur",plaza:"LIMA",ejecutivo:"LUCIA BARRUTIA",supervisor:"Brandy Ceras"},
+ {dist:"DIJISA",sede:"Ica",plaza:"ICA",ejecutivo:"MICAELA MENDIETA",supervisor:"Diana Gamero"},
+ {dist:"DIJISA",sede:"Sede Chincha",plaza:"ICA",ejecutivo:"MICAELA MENDIETA",supervisor:"Diana Gamero"},
+ {dist:"ROMA",sede:"Ica",plaza:"ICA",ejecutivo:"JOSELYN RAMOS",supervisor:"Diana Gamero"},
+ {dist:"ROMA",sede:"Sede Chincha",plaza:"ICA",ejecutivo:"JOSELYN RAMOS",supervisor:"Diana Gamero"},
+ {dist:"DIJISA",sede:"Sede Huancayo",plaza:"JUNIN",ejecutivo:"MICAELA MENDIETA",supervisor:"Gabriela Ymaña"},
+ {dist:"GESA",sede:"Total",plaza:"JUNIN",ejecutivo:"LENIN LESCANO",supervisor:"Gabriela Ymaña"},
+ {dist:"DIMEXA",sede:"Sede Arequipa",plaza:"AREQUIPA",ejecutivo:"LENIN LESCANO",supervisor:"Diana Gamero"},
+ {dist:"MORAN",sede:"Sede Arequipa",plaza:"AREQUIPA",ejecutivo:"LENIN LESCANO",supervisor:"Diana Gamero"},
+ {dist:"Konsumass",sede:"Total",plaza:"CUSCO",ejecutivo:"LENIN LESCANO",supervisor:"Diana Gamero"},
+ {dist:"MORAN",sede:"Sede Cusco",plaza:"CUSCO",ejecutivo:"LENIN LESCANO",supervisor:"Diana Gamero"},
+ {dist:"DIMEXA",sede:"Sede Tacna",plaza:"TACNA",ejecutivo:"LENIN LESCANO",supervisor:"Diana Gamero"},
+ {dist:"MORAN",sede:"Sede Tacna",plaza:"TACNA",ejecutivo:"LENIN LESCANO",supervisor:"Diana Gamero"},
+ {dist:"Consorcio America",sede:"Trujillo",plaza:"LA LIBERTAD",ejecutivo:"JOSE COBEÑAS",supervisor:"Roberto Arica"},
+ {dist:"Temmy",sede:"Trujillo",plaza:"LA LIBERTAD",ejecutivo:"JOSE COBEÑAS",supervisor:"Roberto Arica"},
+ {dist:"Callayuc",sede:"Total",plaza:"LAMBAYEQUE",ejecutivo:"JOSE COBEÑAS",supervisor:"Roberto Arica"},
+ {dist:"Textiles y costuras",sede:"Total",plaza:"LAMBAYEQUE",ejecutivo:"JOSE COBEÑAS",supervisor:"Roberto Arica"},
+ {dist:"Lavagna",sede:"Total",plaza:"PIURA",ejecutivo:"JOSE COBEÑAS",supervisor:"Roberto Arica"},
+ {dist:"Punto Blanco",sede:"Total",plaza:"PIURA",ejecutivo:"JOSE COBEÑAS",supervisor:"Roberto Arica"},
+ {dist:"Lancero",sede:"Sede Tarapoto",plaza:"SAN MARTIN",ejecutivo:"ANTONELLA DIAZ",supervisor:"Gabriela Ymaña"},
+ {dist:"Tulipan",sede:"Total",plaza:"SAN MARTIN",ejecutivo:"ANTONELLA DIAZ",supervisor:"Gabriela Ymaña"}
+];
+function _pctV(x){ return Math.round(x*100)+'%'; }
 function _buildValExcel(vals){
-  var skus=_PROMOS, CAN=[['minorista','Minorista'],['mayorista','Mayorista']];
-  var header=['Distribuidora','Canal'].concat(skus.map(function(s){return s.nombre;})).concat(['Aplicables','Activas','% Activación','% Ejecutable','Semáforo']);
-  var aoa=[['CONTROL DE ACTIVACIÓN DE CARTA COMERCIAL — '+_mesLabel(_PROMOS_MES)],['Generado',new Date().toLocaleString('es-PE')],[],header];
-  var T={apl:0,act:0,rie:0,qui:0,sv:0,filas:0,val:0};
-  DIST_MASTER.forEach(function(dist){
+  var skus=_PROMOS, CAN=[['mayorista','MAYORISTA'],['minorista','MINORISTA']];
+  var skuNames=skus.map(function(s){return s.nombre;});
+  var header=['ID VALIDACIÓN','EJECUTIVO','SUPERVISOR','DEPARTAMENTO','DISTRIBUIDORA','SEDE','CANAL']
+    .concat(skuNames)
+    .concat(['SKU APLICABLES','% ACTIVACIÓN','% PROMOCIÓN EJECUTABLE','SEMÁFORO SEDE','ACTIVAS','RIESGO','QUIEBRE','NO ACTIVA','FECHA VALIDACIÓN','OBSERVACIÓN']);
+  var aoa=[['BASE DE VALIDACIÓN · ACTIVACIÓN DE CARTA COMERCIAL'],[_mesLabel(_PROMOS_MES)+'   ·   Canal STS'],[],header];
+  var hoy=new Date(); var fechaStr=('0'+hoy.getDate()).slice(-2)+'/'+('0'+(hoy.getMonth()+1)).slice(-2)+'/'+hoy.getFullYear();
+  var G={apl:0,act:0,rie:0,qui:0,na:0};
+  var porEjec={}, porSku={}, porPlaza={}, porSede={};
+  skuNames.forEach(function(n){ porSku[n]={pts:0,act:0,rie:0,qui:0,na:0}; });
+  function sem(apl,act,rie,qui,na){ var pact=apl?(apl-na)/apl:0; return (qui>0||pact<0.5)?'CRÍTICO':(rie>0?'EN RIESGO':'ÓPTIMO'); }
+  MAESTRO_VAL.forEach(function(m){
     CAN.forEach(function(cc){
       var ck=cc[0], cl=cc[1];
-      var vkey=_distSlug(dist)+'__'+ck;
+      var vkey=_distSlug(m.dist)+'__'+ck;
       var est=(vals[vkey]&&vals[vkey].estados)||{};
-      var row=[dist,cl]; var apl=0,act=0,qui=0,algun=false;
+      var obs=(vals[vkey]&&vals[vkey].obs)||'';
+      var row=[m.dist+' · '+m.sede+' · '+cl, m.ejecutivo, m.supervisor, m.plaza, m.dist, m.sede, cl];
+      var apl=0,act=0,rie=0,qui=0,na=0;
       skus.forEach(function(s){
-        var aplicable=((s.canal||'ambos')==='ambos'||s.canal===ck) && (s.tipo!=='exclusiva' || (s.dists||[]).indexOf(dist)>=0);
+        var aplicable=((s.canal||'ambos')==='ambos'||s.canal===ck) && (s.tipo!=='exclusiva' || (s.dists||[]).indexOf(m.dist)>=0);
         if(!aplicable){ row.push('NO APLICA'); return; }
         apl++;
-        var e=est[s.nombre];
-        if(e){ algun=true; row.push(PR_EST_LBL[e]||String(e).toUpperCase()); if(e==='activa')act++; if(e==='quiebre')qui++; if(e==='riesgo')T.rie++; }
-        else { row.push('SIN VALIDAR'); T.sv++; }
+        var e=est[s.nombre], lbl;
+        if(e==='activa'){ act++; lbl='ACTIVA'; }
+        else if(e==='riesgo'){ rie++; lbl='RIESGO'; }
+        else if(e==='quiebre'){ qui++; lbl='QUIEBRE'; }
+        else if(e==='noactiva'){ na++; lbl='NO ACTIVA'; }
+        else { na++; lbl='SIN VALIDAR'; }
+        row.push(lbl);
+        var ps=porSku[s.nombre]; if(ps){ ps.pts++; if(e==='activa')ps.act++; else if(e==='riesgo')ps.rie++; else if(e==='quiebre')ps.qui++; else ps.na++; }
       });
       if(apl===0) return;
-      var pact=Math.round(act/apl*100), pej=Math.round((apl-qui)/apl*100);
-      var sem=pact>=80?'🟢':(pact>=50?'🟡':'🔴');
-      row.push(apl,act,pact+'%',pej+'%',sem);
+      var pact=(apl-na)/apl, pej=(apl-qui)/apl, s2=sem(apl,act,rie,qui,na);
+      row.push(apl, _pctV(pact), _pctV(pej), s2, act, rie, qui, na, fechaStr, obs||'SIN COMENTARIOS');
       aoa.push(row);
-      T.apl+=apl; T.act+=act; T.qui+=qui; T.filas++; if(algun)T.val++;
+      G.apl+=apl; G.act+=act; G.rie+=rie; G.qui+=qui; G.na+=na;
+      var pe=porEjec[m.ejecutivo]||(porEjec[m.ejecutivo]={sedes:{},apl:0,act:0,rie:0,qui:0,na:0,crit:0}); pe.sedes[m.dist+'|'+m.sede]=1; pe.apl+=apl; pe.act+=act; pe.rie+=rie; pe.qui+=qui; pe.na+=na; if(s2==='CRÍTICO')pe.crit++;
+      var pp=porPlaza[m.plaza]||(porPlaza[m.plaza]={pts:{},apl:0,act:0,rie:0,qui:0,na:0,ejM:[0,0],ejm:[0,0]}); pp.pts[m.dist+'|'+m.sede]=1; pp.apl+=apl; pp.act+=act; pp.rie+=rie; pp.qui+=qui; pp.na+=na; if(ck==='mayorista'){pp.ejM[0]+=(apl-qui);pp.ejM[1]+=apl;}else{pp.ejm[0]+=(apl-qui);pp.ejm[1]+=apl;}
+      var sk=m.dist+'|'+m.sede; var pd=porSede[sk]||(porSede[sk]={dist:m.dist,sede:m.sede,plaza:m.plaza,ejec:m.ejecutivo,sup:m.supervisor,apl:0,act:0,rie:0,qui:0,na:0}); pd.apl+=apl; pd.act+=act; pd.rie+=rie; pd.qui+=qui; pd.na+=na;
     });
   });
   var wb=XLSX.utils.book_new();
   var ws=XLSX.utils.aoa_to_sheet(aoa);
-  var cols=[{wch:22},{wch:11}]; skus.forEach(function(){cols.push({wch:14});}); cols.push({wch:11},{wch:9},{wch:13},{wch:13},{wch:10});
+  var cols=[{wch:34},{wch:18},{wch:16},{wch:13},{wch:16},{wch:16},{wch:11}]; skuNames.forEach(function(){cols.push({wch:13});}); cols.push({wch:11},{wch:12},{wch:14},{wch:12},{wch:9},{wch:8},{wch:9},{wch:10},{wch:13},{wch:26});
   ws['!cols']=cols;
   XLSX.utils.book_append_sheet(wb, ws, 'BBDD Validación');
-  var pactG=T.apl?Math.round(T.act/T.apl*100):0;
-  var res=[['RESUMEN — '+_mesLabel(_PROMOS_MES)],[],
-    ['Filas (distribuidora x canal)',T.filas],
-    ['Validadas (con al menos 1 estado)',T.val],
-    ['Pendientes',T.filas-T.val],[],
-    ['Celdas aplicables',T.apl],
-    ['Activas',T.act],
-    ['En riesgo',T.rie],
-    ['En quiebre',T.qui],
-    ['Sin validar',T.sv],[],
-    ['% Activación global',pactG+'%'],
-    ['Semáforo global', pactG>=80?'🟢 Verde':(pactG>=50?'🟡 Ámbar':'🔴 Rojo')]];
-  var ws2=XLSX.utils.aoa_to_sheet(res); ws2['!cols']=[{wch:34},{wch:14}];
+
+  // ───── RESUMEN ─────
+  var pactG=G.apl?(G.apl-G.na)/G.apl:0, pejG=G.apl?(G.apl-G.qui)/G.apl:0;
+  var res=[];
+  res.push(['RESUMEN EJECUTIVO · ACTIVACIÓN DE CARTA COMERCIAL']);
+  res.push([_mesLabel(_PROMOS_MES)+'   ·   Canal STS']);
+  res.push([]);
+  res.push(['INDICADORES CLAVE DEL MES']);
+  res.push(['% Activación','% Promoción ejecutable','Brecha de abastecimiento','SKU en quiebre','SKU en riesgo','SKU no activados']);
+  res.push([_pctV(pactG),_pctV(pejG),_pctV(pactG-pejG),G.qui,G.rie,G.na]);
+  res.push([]);
+  res.push(['1 · SEMÁFORO POR DISTRIBUIDORA · SEDE']);
+  res.push(['DISTRIBUIDORA','SEDE','PLAZA','EJECUTIVO','SUPERVISOR','% ACTIVACIÓN','% EJECUTABLE','BRECHA','QUIEBRE','RIESGO','NO ACTIVA','SEMÁFORO']);
+  Object.keys(porSede).forEach(function(k){ var d=porSede[k]; var pa=d.apl?(d.apl-d.na)/d.apl:0, pe=d.apl?(d.apl-d.qui)/d.apl:0;
+    res.push([d.dist,d.sede,d.plaza,d.ejec,d.sup,_pctV(pa),_pctV(pe),_pctV(pa-pe),d.qui,d.rie,d.na, sem(d.apl,d.act,d.rie,d.qui,d.na)]); });
+  res.push(['TOTAL NACIONAL','','','','',_pctV(pactG),_pctV(pejG),_pctV(pactG-pejG),G.qui,G.rie,G.na,'']);
+  res.push([]);
+  res.push(['2 · POR EJECUTIVO']);
+  res.push(['EJECUTIVO','SEDES A CARGO','SKU EVALUADOS','% ACTIVACIÓN','% EJECUTABLE','BRECHA','QUIEBRE','RIESGO','NO ACTIVA','SEDES CRÍTICAS']);
+  Object.keys(porEjec).forEach(function(n){ var e=porEjec[n]; var pa=e.apl?(e.apl-e.na)/e.apl:0, pe=e.apl?(e.apl-e.qui)/e.apl:0;
+    res.push([n, Object.keys(e.sedes).length, e.apl, _pctV(pa), _pctV(pe), _pctV(pa-pe), e.qui, e.rie, e.na, e.crit]); });
+  res.push([]);
+  res.push(['3 · BRECHA POR SKU (NACIONAL)']);
+  res.push(['SKU','PUNTOS EVALUADOS','ACTIVA','RIESGO','QUIEBRE','NO ACTIVA','% ACTIVACIÓN','% EJECUTABLE','BRECHA']);
+  skuNames.forEach(function(n){ var s=porSku[n]; if(!s.pts) return; var pa=(s.pts-s.na)/s.pts, pe=(s.pts-s.qui)/s.pts;
+    res.push([n, s.pts, s.act, s.rie, s.qui, s.na, _pctV(pa), _pctV(pe), _pctV(pa-pe)]); });
+  res.push([]);
+  res.push(['4 · COBERTURA POR PLAZA Y CANAL']);
+  res.push(['PLAZA','PUNTOS','SKU EVALUADOS','% ACTIVACIÓN','% EJECUTABLE','% EJEC. MAYORISTA','% EJEC. MINORISTA','QUIEBRE','RIESGO','NO ACTIVA','SEMÁFORO']);
+  Object.keys(porPlaza).forEach(function(n){ var p=porPlaza[n]; var pa=p.apl?(p.apl-p.na)/p.apl:0, pe=p.apl?(p.apl-p.qui)/p.apl:0;
+    res.push([n, Object.keys(p.pts).length, p.apl, _pctV(pa), _pctV(pe), _pctV(p.ejM[1]?p.ejM[0]/p.ejM[1]:0), _pctV(p.ejm[1]?p.ejm[0]/p.ejm[1]:0), p.qui, p.rie, p.na, sem(p.apl,p.act,p.rie,p.qui,p.na)]); });
+  var ws2=XLSX.utils.aoa_to_sheet(res);
+  ws2['!cols']=[{wch:20},{wch:14},{wch:14},{wch:14},{wch:14},{wch:12},{wch:14},{wch:14},{wch:12},{wch:12},{wch:12}];
   XLSX.utils.book_append_sheet(wb, ws2, 'Resumen');
   XLSX.writeFile(wb, 'Control_Activacion_Carta_Comercial_'+_PROMOS_MES+'.xlsx');
 }

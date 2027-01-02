@@ -1301,6 +1301,7 @@ function pintarPromos(){
   h+='<button onclick="_addPromo()" style="width:100%;border:1px dashed var(--blue);background:var(--blue-l);color:var(--blue);border-radius:12px;font-weight:700;font-size:13px;padding:12px;cursor:pointer;margin-bottom:16px">＋ Agregar SKU</button>';
   h+='<button onclick="guardarPromos(event)" style="width:100%;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;font-size:14px;padding:13px;cursor:pointer">Guardar promos de '+_mesLabel(_PROMOS_MES)+'</button>';
   h+='<button onclick="exportarValidaciones(event)" style="width:100%;border:0;border-radius:12px;background:#047857;color:#fff;font-weight:700;font-size:13.5px;padding:12px;cursor:pointer;margin-top:10px">📥 Exportar validaciones a Excel</button>';
+  h+='<button onclick="descargarFotosPPTX(event)" style="width:100%;border:0;border-radius:12px;background:#B45309;color:#fff;font-weight:700;font-size:13.5px;padding:12px;cursor:pointer;margin-top:8px">🖼️ Descargar fotos de validación (PPTX)</button>';
   h+='<div style="font-size:11.5px;color:var(--t3);margin-top:10px;text-align:center">Validación: 1ª en la primera semana del mes · revalidación desde el 12.</div>';
   cont.innerHTML=h;
 }
@@ -1484,6 +1485,51 @@ function _buildValExcel(vals){
   ws2['!cols']=[{wch:20},{wch:14},{wch:14},{wch:14},{wch:14},{wch:12},{wch:14},{wch:14},{wch:12},{wch:12},{wch:12}];
   XLSX.utils.book_append_sheet(wb, ws2, 'Resumen');
   XLSX.writeFile(wb, 'Control_Activacion_Carta_Comercial_'+_PROMOS_MES+'.xlsx');
+}
+// ───── Fotos de validación → PPTX ─────
+function _cargarPptx(cb){
+  if(typeof PptxGenJS!=='undefined'){ cb(); return; }
+  var sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js';
+  sc.onload=cb; sc.onerror=function(){ alert('No se pudo cargar el generador de PPTX. Revisa tu conexión.'); };
+  document.head.appendChild(sc);
+}
+function _cargarFotosPromos(mes, cb){
+  var body={structuredQuery:{from:[{collectionId:'promo_fotos'}],where:{fieldFilter:{field:{fieldPath:'mes'},op:'EQUAL',value:{stringValue:mes}}}}};
+  fetch(FB_RUNQUERY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){ return r.status===200?r.json():[]; })
+    .then(function(rows){
+      var out=[];
+      (rows||[]).forEach(function(row){ var d=row.document; if(!d||!d.fields) return;
+        out.push({ dist:_fvD(d,'distribuidora'), canal:_fvD(d,'canal'), usuario:_fvD(d,'usuario'), fecha:_fvD(d,'fecha'), foto:_fvD(d,'foto'), url:_fvD(d,'fotoURL') }); });
+      cb(out);
+    }).catch(function(){ cb(null); });
+}
+function descargarFotosPPTX(ev){
+  var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Generando…'; }
+  function fin(txt){ if(btn){ btn.disabled=false; btn.textContent=txt||'🖼️ Descargar fotos de validación (PPTX)'; } }
+  _cargarFotosPromos(_PROMOS_MES, function(fotos){
+    if(fotos==null){ alert('No se pudo conectar para leer las fotos.'); fin(); return; }
+    if(!fotos.length){ alert('Aún no hay fotos de validación para '+_mesLabel(_PROMOS_MES)+'.'); fin(); return; }
+    _cargarPptx(function(){
+      try{
+        var pptx=new PptxGenJS(); pptx.layout='LAYOUT_WIDE';
+        // portada
+        var s0=pptx.addSlide(); s0.background={color:'0B1220'};
+        s0.addText('Validación de Carta Comercial', {x:0.6,y:2.2,w:12,h:0.8,fontSize:32,bold:true,color:'FFFFFF',align:'center'});
+        s0.addText(_mesLabel(_PROMOS_MES)+'  ·  Canal STS  ·  '+fotos.length+' fotos', {x:0.6,y:3.1,w:12,h:0.5,fontSize:16,color:'9FB0CE',align:'center'});
+        fotos.forEach(function(f){
+          var sl=pptx.addSlide();
+          sl.addText((f.dist||'')+'  ·  '+(f.canal||'').toUpperCase(), {x:0.4,y:0.25,w:12.5,h:0.5,fontSize:18,bold:true,color:'0B1220'});
+          sl.addText([{text:'Promotor: '+(f.usuario||'—'),options:{}},{text:'   ·   Fecha: '+(f.fecha||'—'),options:{}}], {x:0.4,y:0.75,w:12.5,h:0.4,fontSize:12,color:'5E6E8E'});
+          var data=f.foto; if(data && String(data).indexOf('data:')!==0) data='data:image/jpeg;base64,'+data;
+          if(data){ try{ sl.addImage({data:data, x:0.4, y:1.25, w:7.2, h:5.6, sizing:{type:'contain',w:7.2,h:5.6}}); }catch(e){} }
+          else if(f.url){ sl.addText('Foto: '+f.url, {x:0.4,y:1.5,w:12,h:0.4,fontSize:11,color:'3B82F6'}); }
+        });
+        pptx.writeFile({fileName:'Fotos_Validacion_'+_PROMOS_MES+'.pptx'}).then(function(){ fin(); }).catch(function(){ fin(); });
+      }catch(e){ alert('Error al generar PPTX: '+e.message); fin(); }
+    });
+  });
 }
 
 function renderSide(){
